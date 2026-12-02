@@ -44,18 +44,7 @@ window.addEventListener("keyup", function (event) {
 }
 })
 
-
 /// les boutons !!
-const bouton = document.querySelector("#accelerer")
-
-bouton.addEventListener("pointerdown", function (event) {
-	bouton.setPointerCapture(event.pointerId)
-	accelere = true
-})
-
-bouton.addEventListener("lostpointercapture", function () {
-	accelere = false
-})
 const boutonRecommencer = document.querySelector("#recommencer")
 
 boutonRecommencer.addEventListener("click", function () {
@@ -63,7 +52,14 @@ boutonRecommencer.addEventListener("click", function () {
  directionVoiture = 0
  vitesse = vitesseNormale
  freine = false
+ estEntreeSurLaRoute = false
+aPerduLeControle = false
+rotationSortie = 0
 })
+
+let estEntreeSurLaRoute = false
+let aPerduLeControle = false
+let rotationSortie = 0
 
 //prof
 function update(dt) {
@@ -77,6 +73,7 @@ function update(dt) {
 	//ctx.fillText("1", 0, 0)
 
 //tracé du 1
+
 ctx.strokeStyle = "black"
 // Garder le repère 400 × 400 au centre et laisser de la place au-dessus.
 const tailleCarre = Math.min(400 * window.devicePixelRatio, canvas.width, canvas.height * 0.8)
@@ -86,7 +83,7 @@ ctx.translate((canvas.width - tailleCarre) / 2, decalageY)
 ctx.scale(echelle, echelle)
 
 // taille route
-ctx.lineWidth = 72
+ctx.lineWidth = 55
 ctx.lineJoin = "round"
 ctx.lineCap = "round"
 
@@ -107,6 +104,19 @@ if (voiture.naturalWidth > 0) {
 		positionVoiture = { x: 200, y: basDuCanvas - hauteur / 2 }
 	}
 
+	// Convertir la position de la voiture en coordonnées du canvas.
+const centreX = (canvas.width - tailleCarre) / 2 + positionVoiture.x * echelle
+const centreY = decalageY + positionVoiture.y * echelle
+
+const surLaRoute = ctx.isPointInStroke(centreX, centreY)
+
+	if (surLaRoute) {
+	estEntreeSurLaRoute = true
+} else if (estEntreeSurLaRoute) {
+	aPerduLeControle = true
+}
+
+if (aPerduLeControle === false) {
 	if (tourneAGauche) {
 		directionVoiture = directionVoiture - 2 * dt
 	}
@@ -116,14 +126,24 @@ if (voiture.naturalWidth > 0) {
 	}
 
 	if (freine) {
-		vitesse = 50
+		vitesse = 100
 	} else {
 		vitesse = vitesseNormale
 	}
+}
+let angleImage = directionVoiture
+
+if (aPerduLeControle) {
+	vitesse = Math.min(200, vitesse + 500 * dt)
+	rotationSortie = rotationSortie + 15 * dt
+	angleImage = angleImage + rotationSortie
+} else if (freine) {
+	angleImage = angleImage - 15 * Math.PI / 180
+}
 
 	ctx.save()
 	ctx.translate(positionVoiture.x, positionVoiture.y)
-	ctx.rotate(directionVoiture)
+	ctx.rotate(angleImage)
 	ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
 	ctx.restore()
 
