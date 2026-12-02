@@ -43,8 +43,14 @@ function trouverDepart() {
 
 const depart = trouverDepart()
 
+const decor = new Image()
+decor.src = new URL("./Piste_0.png", import.meta.url)
+
+const porte = new Image()
+porte.src = new URL("./Porte_0.png", import.meta.url)
+
 const voiture = new Image()
-voiture.src = new URL("../sample-sequence-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
+voiture.src = new URL("./Jeep_noire.png", import.meta.url)
 
 const touches = new Set()
 const commandes = ["ArrowLeft", "ArrowRight", "ArrowDown"]
@@ -81,12 +87,19 @@ window.addEventListener("blur", () => touches.clear())
 document.querySelector("#recommencer").addEventListener("click", recommencer)
 
 function update(dt) {
-  dessinerChiffre(ctx, canvas)
+  const decorCharge = decor.naturalWidth > 0 && porte.naturalWidth > 0
+  if (decorCharge) {
+    ctx.fillStyle = "#000"
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+  } else {
+    dessinerChiffre(ctx, canvas)
+  }
 
   const echelle = canvas.height / tailleRoute
   const decalageX = (canvas.width - canvas.height) / 2
   ctx.translate(decalageX, 0)
   ctx.scale(echelle, echelle)
+  if (decorCharge) ctx.drawImage(decor, 0, 0, tailleRoute, tailleRoute)
 
   if (!voiture.naturalWidth) return
 
@@ -127,6 +140,8 @@ function update(dt) {
   ctx.rotate(angleImage)
   ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
   ctx.restore()
+
+  if (decorCharge) ctx.drawImage(porte, 0, 0, tailleRoute, tailleRoute)
 
   if (!estArrivee) {
     const avance = vitesse * dt

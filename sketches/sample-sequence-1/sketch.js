@@ -3,9 +3,15 @@ import { createEngine } from "countdown-engine"
 const { renderer, run } = createEngine()
 const { ctx, canvas } = renderer
 
+const decor = new Image()
+decor.src = new URL("./Piste_1.png", import.meta.url)
+
+const porte = new Image()
+porte.src = new URL("./Porte_1.png", import.meta.url)
+
 //image Voiture !!
 const voiture = new Image()
-voiture.src = new URL("./asset/Voiture_vue_dessus_transparente.png", import.meta.url)
+voiture.src = new URL("../sample-sequence-0/Jeep_noire.png", import.meta.url)
 
 let positionVoiture = null
 const arrivee = { x: 100, y: 100 }
@@ -66,7 +72,8 @@ let rotationSortie = 0
 
 //prof
 function update(dt) {
-	ctx.fillStyle = "white"
+	const decorCharge = decor.naturalWidth > 0 && porte.naturalWidth > 0
+	ctx.fillStyle = decorCharge ? "#000" : "white"
 	ctx.fillRect(0, 0, canvas.width, canvas.height)
 
 	ctx.fillStyle = "black"
@@ -94,7 +101,11 @@ ctx.beginPath()
 ctx.moveTo(200, 350) // Bas du 1
 ctx.lineTo(200, 50)  // Elle monte
 ctx.lineTo(arrivee.x, arrivee.y) // Elle suit la diagonale
-ctx.stroke()
+if (decorCharge) {
+	ctx.drawImage(decor, 0, 0, 400, 400)
+} else {
+	ctx.stroke()
+}
 
 
 // Dessiner et déplacer la voiture.
@@ -155,6 +166,8 @@ if (aPerduLeControle) {
 	ctx.rotate(angleImage)
 	ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
 	ctx.restore()
+
+	if (decorCharge) ctx.drawImage(porte, 0, 0, 400, 400)
 
 	if (estArrivee) return
 
