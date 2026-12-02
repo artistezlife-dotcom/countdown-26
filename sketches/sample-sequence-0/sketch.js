@@ -1,40 +1,11 @@
 import { createEngine } from "countdown-engine"
-import { createSpringSettings, Spring } from "countdown-utils"
 
-const { renderer, input, math, run, finish, } = createEngine()
+const { renderer, run } = createEngine()
 const { ctx, canvas } = renderer
-run(update)
 
-const spring = new Spring({
-  position: 0
-})
-
-const settings1 = createSpringSettings({
-  frequency: 3.5,
-  halfLife: 0.05
-})
-const settings2 = createSpringSettings({
-  frequency: .2,
-  halfLife: 1.15
-})
-
-
-function update(dt) {
-
-  if (input.isPressed()) {
-    spring.target = -.1
-    spring.settings = settings2
-  }
-  else {
-    spring.target = 1
-    spring.settings = settings1
-  }
-
-  spring.step(dt)
-
-  const x = canvas.width / 2;
-  const y = canvas.height / 2;
-  const scale = Math.max(spring.position, 0)
+function dessinerChiffre(ctx, canvas) {
+  const x = canvas.width / 2
+  const y = canvas.height / 2
 
   ctx.fillStyle = "white"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -43,12 +14,126 @@ function update(dt) {
   ctx.textBaseline = "middle"
   ctx.font = `${canvas.height}px Helvetica Neue, Helvetica , bold`
   ctx.textAlign = "center"
-  ctx.translate(x, y)
-  ctx.scale(scale, scale)
-  ctx.fillText("0", 0, 0)
+  ctx.fillText("0", x, y)
+}
 
-  if (scale <= 0) {
-    finish()
+const tailleRoute = 400
+const route = document.createElement("canvas")
+route.width = route.height = tailleRoute
+const ctxRoute = route.getContext("2d")
+dessinerChiffre(ctxRoute, route)
+const pixels = ctxRoute.getImageData(0, 0, tailleRoute, tailleRoute).data
+
+function surLaRoute(x, y) {
+  x = Math.floor(x)
+  y = Math.floor(y)
+  if (x < 0 || x >= tailleRoute || y < 0 || y >= tailleRoute) return false
+  return pixels[(y * tailleRoute + x) * 4] < 128
+}
+
+const centre = tailleRoute / 2
+
+function trouverDepart() {
+  let y = tailleRoute - 1
+  while (y >= 0 && !surLaRoute(centre, y)) y--
+  const bord = y
+  while (surLaRoute(centre, y)) y--
+  return { x: centre, y: (bord + y + 1) / 2 }
+}
+
+const depart = trouverDepart()
+
+const voiture = new Image()
+voiture.src = new URL("../sample-sequence-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
+
+const touches = new Set()
+const commandes = ["ArrowLeft", "ArrowRight", "ArrowDown"]
+const vitesseNormale = 120
+let position
+let direction
+let vitesse
+let rotationSortie
+let aPerduLeControle
+let estArrivee
+let anglePrecedent
+let progressionTour
+
+function recommencer() {
+  touches.clear()
+  position = { x: depart.x, y: depart.y }
+  direction = Math.PI / 2
+  vitesse = vitesseNormale
+  rotationSortie = 0
+  aPerduLeControle = false
+  estArrivee = false
+  anglePrecedent = Math.atan2(depart.y - centre, depart.x - centre)
+  progressionTour = 0
+}
+
+window.addEventListener("keydown", (event) => {
+  if (commandes.includes(event.key)) {
+    touches.add(event.key)
+    event.preventDefault()
+  }
+})
+window.addEventListener("keyup", (event) => touches.delete(event.key))
+window.addEventListener("blur", () => touches.clear())
+document.querySelector("#recommencer").addEventListener("click", recommencer)
+
+function update(dt) {
+  dessinerChiffre(ctx, canvas)
+
+  const echelle = canvas.height / tailleRoute
+  const decalageX = (canvas.width - canvas.height) / 2
+  ctx.translate(decalageX, 0)
+  ctx.scale(echelle, echelle)
+
+  if (!voiture.naturalWidth) return
+
+  const freine = touches.has("ArrowDown")
+  if (!estArrivee) {
+    const surLeChiffre = surLaRoute(position.x, position.y)
+    if (!surLeChiffre) aPerduLeControle = true
+
+    if (!aPerduLeControle) {
+      const angle = Math.atan2(position.y - centre, position.x - centre)
+      const variation = angle - anglePrecedent
+      progressionTour += Math.atan2(Math.sin(variation), Math.cos(variation))
+      anglePrecedent = angle
+
+      if (Math.abs(progressionTour) >= 2 * Math.PI) {
+        position = { ...depart }
+        estArrivee = true
+      }
+    }
   }
 
+  if (aPerduLeControle) {
+    vitesse = Math.min(200, vitesse + 500 * dt)
+    rotationSortie += 15 * dt
+  } else if (!estArrivee) {
+    if (touches.has("ArrowLeft")) direction -= 2 * dt
+    if (touches.has("ArrowRight")) direction += 2 * dt
+    vitesse = freine ? 100 : vitesseNormale
+  }
+
+  let angleImage = direction + rotationSortie
+  if (freine && !aPerduLeControle && !estArrivee) angleImage -= Math.PI / 12
+
+  const largeur = 40
+  const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth
+  ctx.save()
+  ctx.translate(position.x, position.y)
+  ctx.rotate(angleImage)
+  ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
+  ctx.restore()
+
+  if (!estArrivee) {
+    const avance = vitesse * dt
+    position.x += Math.sin(direction) * avance
+    position.y -= Math.cos(direction) * avance
+  }
 }
+
+recommencer()
+run(update)
