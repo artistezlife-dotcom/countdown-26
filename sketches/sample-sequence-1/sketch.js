@@ -8,6 +8,8 @@ const voiture = new Image()
 voiture.src = new URL("./asset/Voiture_vue_dessus_transparente.png", import.meta.url)
 
 let positionVoiture = null
+const arrivee = { x: 100, y: 100 }
+let estArrivee = false
 const vitesseNormale = 120
 let vitesse = vitesseNormale
 let freine = false
@@ -49,6 +51,7 @@ const boutonRecommencer = document.querySelector("#recommencer")
 
 boutonRecommencer.addEventListener("click", function () {
  positionVoiture = null
+ estArrivee = false
  directionVoiture = 0
  vitesse = vitesseNormale
  freine = false
@@ -90,7 +93,7 @@ ctx.lineCap = "round"
 ctx.beginPath()
 ctx.moveTo(200, 350) // Bas du 1
 ctx.lineTo(200, 50)  // Elle monte
-ctx.lineTo(100, 100) // Elle suit la diagonale
+ctx.lineTo(arrivee.x, arrivee.y) // Elle suit la diagonale
 ctx.stroke()
 
 
@@ -116,7 +119,13 @@ const surLaRoute = ctx.isPointInStroke(centreX, centreY)
 	aPerduLeControle = true
 }
 
-if (aPerduLeControle === false) {
+if (surLaRoute && !aPerduLeControle && !estArrivee &&
+    Math.hypot(positionVoiture.x - arrivee.x, positionVoiture.y - arrivee.y) < 14) {
+	positionVoiture = { ...arrivee }
+	estArrivee = true
+}
+
+if (!aPerduLeControle && !estArrivee) {
 	if (tourneAGauche) {
 		directionVoiture = directionVoiture - 2 * dt
 	}
@@ -137,7 +146,7 @@ if (aPerduLeControle) {
 	vitesse = Math.min(200, vitesse + 500 * dt)
 	rotationSortie = rotationSortie + 15 * dt
 	angleImage = angleImage + rotationSortie
-} else if (freine) {
+} else if (freine && !estArrivee) {
 	angleImage = angleImage - 15 * Math.PI / 180
 }
 
@@ -146,6 +155,8 @@ if (aPerduLeControle) {
 	ctx.rotate(angleImage)
 	ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
 	ctx.restore()
+
+	if (estArrivee) return
 
 	// À un angle de 0, le nez de la voiture pointe vers le haut.
 	const avance = vitesse * dt
