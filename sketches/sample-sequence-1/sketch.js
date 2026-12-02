@@ -36,6 +36,7 @@ boutonRecommencer.addEventListener("click", function () {
 const longueurDiagonale = Math.hypot(100, 50)
 // dessin
 const longueurTrajet = 300 + longueurDiagonale
+// drwa figma
 const traceRoute = new Path2D(`
 	M 171.5 157
 	C 136.833 173 77 206 69.5 232
@@ -79,6 +80,17 @@ ctx.moveTo(200, 350) // Bas du 1
 ctx.lineTo(200, 50)  // Elle monte
 ctx.lineTo(100, 100) // Elle suit la diagonale
 ctx.stroke()
+
+// Dessiner la courbe de Figma avec un trait de 6 pixels.
+ctx.save()
+ctx.lineWidth = 6
+
+ctx.stroke(traceRoute)
+ctx.beginPath()
+ctx.moveTo(100, 100)
+ctx.bezierCurveTo(90, 105, 78.5, 104, 77, 119.5)
+ctx.stroke()
+ctx.restore()
 
 // charge png et calcul taille voiture
 if (voiture.naturalWidth > 0) {
