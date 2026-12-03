@@ -48,7 +48,7 @@ function update(dt) {
 	const tourneADroite = touches.has("ArrowRight")
 	const freine = touches.has("ArrowDown")
 	const decorCharge = decor.naturalWidth > 0 && porte.naturalWidth > 0
-	ctx.fillStyle = "black"
+	ctx.fillStyle = "white"
 	ctx.fillRect(0, 0, canvas.width, canvas.height)
 
 	ctx.fillStyle = "black"
@@ -59,7 +59,7 @@ function update(dt) {
 
 //tracé du 1
 
-ctx.strokeStyle = "white"
+ctx.strokeStyle = "black"
 // Adapter le repère 400 × 400 à la fenêtre en gardant une marge verticale.
 const tailleCarre = Math.min(canvas.width, canvas.height * 0.8)
 const echelle = tailleCarre / 400

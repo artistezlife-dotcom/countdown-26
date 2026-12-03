@@ -9,10 +9,10 @@ function dessinerChiffre(ctx, canvas, pourCollisions = false) {
   const x = canvas.width / 2
   const y = canvas.height / 2
 
-  ctx.fillStyle = pourCollisions ? "white" : "black"
+  ctx.fillStyle = "white"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-  ctx.fillStyle = pourCollisions ? "black" : "white"
+  ctx.fillStyle = "black"
   ctx.textBaseline = "middle"
   ctx.font = `${canvas.height}px Helvetica Neue, Helvetica , bold`
   ctx.textAlign = "center"
@@ -83,7 +83,7 @@ function recommencer() {
 function update(dt) {
   const decorCharge = decor.naturalWidth > 0 && porte.naturalWidth > 0
   if (decorCharge) {
-    ctx.fillStyle = "#000"
+    ctx.fillStyle = "white"
     ctx.fillRect(0, 0, canvas.width, canvas.height)
   } else {
     dessinerChiffre(ctx, canvas)

@@ -79,7 +79,7 @@ function dessinerRoute(tailleAffichee) {
 }
 
 function update(dt) {
-  ctx.fillStyle = "black"
+  ctx.fillStyle = "white"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   const tailleAffichee = Math.min(canvas.width, canvas.height)
   if (!tailleAffichee || !piste.naturalWidth || !voiture.naturalWidth ||

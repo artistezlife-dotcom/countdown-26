@@ -1,0 +1,63 @@
+.circuit-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: white;
+  perspective: 920px;
+}
+
+.circuit-transition-scene {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: min(94vw, 80dvh, 650px);
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+.circuit-transition-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.circuit-transition-zero .circuit-transition-piste {
+  filter: url("#circuit-alpha");
+}
+
+.circuit-transition-chiffre {
+  font: 100cqw/1 "Helvetica Neue", Helvetica, sans-serif;
+  color: #242120;
+}
+
+.circuit-transition-arrivee {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  padding: 8px 12px;
+  border: 1px solid #e6dfd9;
+  border-radius: 8px;
+  background: white;
+  color: #242120;
+  font: 600 14px system-ui, sans-serif;
+}
+
+.circuit-transition-arrivee::before {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: text-bottom;
+  background: conic-gradient(#242120 25%, #fff 0 50%, #242120 0 75%, #fff 0) 0 / 8px 8px;
+  content: "";
+}
+
+.circuit-transition-filtres {
+  position: absolute;
+}
+
+.circuit-transition [hidden] {
+  display: none;
+}

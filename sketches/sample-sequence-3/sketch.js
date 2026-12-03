@@ -9,10 +9,10 @@ function dessinerChiffre(ctx, canvas, chiffre, pourCollisions = false) {
   const x = canvas.width / 2
   const y = canvas.height / 2
 
-  ctx.fillStyle = pourCollisions ? "white" : "black"
+  ctx.fillStyle = "white"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-  ctx.fillStyle = pourCollisions ? "black" : "white"
+  ctx.fillStyle = "black"
   ctx.textBaseline = "middle"
   ctx.font = `${canvas.height}px Helvetica Neue, Helvetica , bold`
   ctx.textAlign = "center"
