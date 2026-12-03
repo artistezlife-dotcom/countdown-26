@@ -88,10 +88,9 @@ if (voiture.naturalWidth > 0) {
 	const largeur = 40
 	const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth
 
-	if (positionVoiture === null) {
-		const basDuCanvas = (canvas.height - decalageY) / echelle
-		positionVoiture = { x: 200, y: basDuCanvas - hauteur / 2 }
-	}
+if (positionVoiture === null) {
+	positionVoiture = { x: 200, y: 350 }
+}
 
 	// Convertir la position de la voiture en coordonnées du canvas.
 const centreX = (canvas.width - tailleCarre) / 2 + positionVoiture.x * echelle
