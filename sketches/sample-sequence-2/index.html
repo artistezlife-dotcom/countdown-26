@@ -1,39 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-<style>
-  #commandes {
-    position: fixed;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 8px;
-    z-index: 1;
-  }
-
-  #commandes button {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-    touch-action: none;
-  }
-
-  #commandes img {
-    display: block;
-    width: clamp(44px, 12vw, 72px);
-    pointer-events: none;
-  }
-
-  #commandes .enfoncee,
-  #commandes button:is(:active, .appuye) img:not(.enfoncee) {
-    display: none;
-  }
-
-  #commandes button:is(:active, .appuye) .enfoncee {
-    display: block;
-  }
-</style>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -43,27 +9,6 @@
 
 <body>
 
-  <<div id="commandes">
-  <button type="button" data-touche="ArrowLeft" aria-label="Tourner à gauche">
-    <img src="./touches/Touche_Gauche_Repos.png" alt="">
-    <img class="enfoncee" src="./touches/Touche_Gauche_Enfoncee.png" alt="">
-  </button>
-
-  <button type="button" data-touche="ArrowDown" aria-label="Freiner">
-    <img src="./touches/Touche_Bas_Repos.png" alt="">
-    <img class="enfoncee" src="./touches/Touche_Bas_Enfoncee.png" alt="">
-  </button>
-
-  <button type="button" data-touche="ArrowRight" aria-label="Tourner à droite">
-    <img src="./touches/Touche_Droite_Repos.png" alt="">
-    <img class="enfoncee" src="./touches/Touche_Droite_Enfoncee.png" alt="">
-  </button>
-
-  <button id="recommencer" type="button" aria-label="Recommencer">
-    <img src="./touches/Touche_Restart_Repos.png" alt="">
-    <img class="enfoncee" src="./touches/Touche_Restart_Enfoncee.png" alt="">
-  </button>
-</div>
   <script type="module" src="sketch.js"></script>
 </body>
 

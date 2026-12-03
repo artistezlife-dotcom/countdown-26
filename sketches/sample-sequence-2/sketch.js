@@ -1,4 +1,5 @@
 import { createEngine } from "countdown-engine"
+import { installerCommandes } from "../commandes.js"
 import collisions from "./Piste_2_Collisions.json"
 
 const { renderer, run, finish } = createEngine()
@@ -29,7 +30,7 @@ const obstacles = collisions.objets.map(function ({ polygone }) {
 })
 
 let masquePiste
-const touches = new Set()
+const touches = installerCommandes(recommencer)
 let positionVoiture
 let directionVoiture
 let vitesse
@@ -46,17 +47,6 @@ function recommencer() {
   aPerduLeControle = false
   estArrivee = false
 }
-
-const commandes = ["ArrowLeft", "ArrowRight", "ArrowDown"]
-window.addEventListener("keydown", (event) => {
-  if (commandes.includes(event.key)) {
-    touches.add(event.key)
-    event.preventDefault()
-  }
-})
-window.addEventListener("keyup", (event) => touches.delete(event.key))
-window.addEventListener("blur", () => touches.clear())
-document.querySelector("#recommencer").addEventListener("click", recommencer)
 
 function estSurLaPiste(x, y) {
   if (x < 0 || x >= taillePiste || y < 0 || y >= taillePiste) return false
@@ -86,7 +76,7 @@ function dessinerRoute(tailleAffichee) {
 }
 
 function update(dt) {
-  ctx.fillStyle = "white"
+  ctx.fillStyle = "black"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   const tailleAffichee = Math.min(canvas.width, canvas.height)
   if (!tailleAffichee || !piste.naturalWidth || !voiture.naturalWidth ||
@@ -135,7 +125,7 @@ function update(dt) {
 
   let angleImage = directionVoiture
   if (aPerduLeControle) angleImage += rotationSortie
-  else if (freine && !estArrivee) angleImage -= Math.PI / 12
+  else if (freine && !estArrivee) angleImage += touches.angleDrift
 
   const largeur = 40 * echelle
   const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth

@@ -1,4 +1,5 @@
 import { createEngine } from "countdown-engine"
+import { installerCommandes } from "../commandes.js"
 
 const { renderer, run, finish } = createEngine()
 const { ctx, canvas } = renderer
@@ -18,53 +19,19 @@ const arrivee = { x: 100, y: 100 }
 let estArrivee = false
 const vitesseNormale = 120
 let vitesse = vitesseNormale
-let freine = false
-let tourneAGauche = false
-let tourneADroite = false
 let directionVoiture = 0
+const touches = installerCommandes(recommencer)
 
-window.addEventListener("keydown", function (event) {
-	if (event.key === "ArrowLeft") {
-		tourneAGauche = true
-		event.preventDefault()
-	}
-
-	if (event.key === "ArrowRight") {
-		tourneADroite = true
-		event.preventDefault()
-	}
-	if (event.key === "ArrowDown") {
- freine = true
- event.preventDefault()
+function recommencer() {
+	touches.clear()
+	positionVoiture = null
+	estArrivee = false
+	directionVoiture = 0
+	vitesse = vitesseNormale
+	estEntreeSurLaRoute = false
+	aPerduLeControle = false
+	rotationSortie = 0
 }
-})
-
-window.addEventListener("keyup", function (event) {
-	if (event.key === "ArrowLeft") {
-		tourneAGauche = false
-	}
-
-	if (event.key === "ArrowRight") {
-		tourneADroite = false
-	}
-	if (event.key === "ArrowDown") {
- freine = false
-}
-})
-
-/// les boutons !!
-const boutonRecommencer = document.querySelector("#recommencer")
-
-boutonRecommencer.addEventListener("click", function () {
- positionVoiture = null
- estArrivee = false
- directionVoiture = 0
- vitesse = vitesseNormale
- freine = false
- estEntreeSurLaRoute = false
-aPerduLeControle = false
-rotationSortie = 0
-})
 
 let estEntreeSurLaRoute = false
 let aPerduLeControle = false
@@ -72,8 +39,11 @@ let rotationSortie = 0
 
 //prof
 function update(dt) {
+	const tourneAGauche = touches.has("ArrowLeft")
+	const tourneADroite = touches.has("ArrowRight")
+	const freine = touches.has("ArrowDown")
 	const decorCharge = decor.naturalWidth > 0 && porte.naturalWidth > 0
-	ctx.fillStyle = decorCharge ? "#000" : "white"
+	ctx.fillStyle = "black"
 	ctx.fillRect(0, 0, canvas.width, canvas.height)
 
 	ctx.fillStyle = "black"
@@ -84,7 +54,7 @@ function update(dt) {
 
 //tracé du 1
 
-ctx.strokeStyle = "black"
+ctx.strokeStyle = "white"
 // Adapter le repère 400 × 400 à la fenêtre en gardant une marge verticale.
 const tailleCarre = Math.min(canvas.width, canvas.height * 0.8)
 const echelle = tailleCarre / 400
@@ -158,7 +128,7 @@ if (aPerduLeControle) {
 	rotationSortie = rotationSortie + 15 * dt
 	angleImage = angleImage + rotationSortie
 } else if (freine && !estArrivee) {
-	angleImage = angleImage - 15 * Math.PI / 180
+	angleImage += touches.angleDrift
 }
 
 	ctx.save()

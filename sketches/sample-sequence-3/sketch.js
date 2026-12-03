@@ -1,16 +1,17 @@
 import { createEngine } from "countdown-engine"
+import { installerCommandes } from "../commandes.js"
 
 const { renderer, run, finish } = createEngine()
 const { ctx, canvas } = renderer
 
-function dessinerChiffre(ctx, canvas, chiffre) {
+function dessinerChiffre(ctx, canvas, chiffre, pourCollisions = false) {
   const x = canvas.width / 2
   const y = canvas.height / 2
 
-  ctx.fillStyle = "white"
+  ctx.fillStyle = pourCollisions ? "white" : "black"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-  ctx.fillStyle = "black"
+  ctx.fillStyle = pourCollisions ? "black" : "white"
   ctx.textBaseline = "middle"
   ctx.font = `${canvas.height}px Helvetica Neue, Helvetica , bold`
   ctx.textAlign = "center"
@@ -21,7 +22,7 @@ const tailleRoute = 400
 const route = document.createElement("canvas")
 route.width = route.height = tailleRoute
 const ctxRoute = route.getContext("2d")
-dessinerChiffre(ctxRoute, route, "8")
+dessinerChiffre(ctxRoute, route, "8", true)
 const pixels = ctxRoute.getImageData(0, 0, tailleRoute, tailleRoute).data
 
 function surLaRoute(x, y) {
@@ -58,7 +59,7 @@ function surLaPiste(point) {
 const voiture = new Image()
 voiture.src = new URL("../sample-sequence-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
 
-const touches = new Set()
+const touches = installerCommandes(recommencer)
 const commandes = ["ArrowLeft", "ArrowRight", "ArrowDown"]
 const vitesseNormale = 120
 let position
@@ -79,16 +80,6 @@ function recommencer() {
   aPerduLeControle = false
   estArrivee = false
 }
-
-window.addEventListener("keydown", (event) => {
-  if (commandes.includes(event.key)) {
-    touches.add(event.key)
-    event.preventDefault()
-  }
-})
-window.addEventListener("keyup", (event) => touches.delete(event.key))
-window.addEventListener("blur", () => touches.clear())
-document.querySelector("#recommencer").addEventListener("click", recommencer)
 
 function update(dt) {
   if (!voiture.naturalWidth) {
@@ -125,7 +116,7 @@ function update(dt) {
   ctx.scale(echelle, echelle)
 
   let angleImage = direction + rotationSortie
-  if (freine && !aPerduLeControle && !estArrivee) angleImage -= Math.PI / 12
+  if (freine && !aPerduLeControle && !estArrivee) angleImage += touches.angleDrift
 
   const largeur = 40
   const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth

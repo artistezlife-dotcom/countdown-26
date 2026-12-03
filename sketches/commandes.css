@@ -1,0 +1,48 @@
+#commandes {
+  --taille-touche: clamp(44px, 12vw, 72px);
+  --marge-verticale: calc(16px + var(--taille-touche) * 0.19);
+  position: fixed;
+  bottom: var(--marge-verticale);
+  right: 64px;
+  display: grid;
+  grid-template-columns: repeat(3, var(--taille-touche));
+  gap: calc(var(--marge-verticale) * 0.75) 8px;
+  z-index: 1;
+}
+
+#commandes button {
+  display: flex;
+  align-items: center;
+  height: calc(var(--taille-touche) * 0.62);
+  overflow: clip;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+#commandes [data-touche] {
+  grid-row: 2;
+}
+
+#commandes #recommencer {
+  grid-area: 1 / 2;
+}
+
+#commandes img {
+  display: block;
+  width: 100%;
+  flex: none;
+  pointer-events: none;
+}
+
+#commandes .enfoncee,
+#commandes button:is(:active, .appuye) img:not(.enfoncee) {
+  display: none;
+}
+
+#commandes button:is(:active, .appuye) .enfoncee {
+  display: block;
+}
