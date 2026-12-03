@@ -13,12 +13,11 @@
   position: absolute;
   display: grid;
   place-items: center;
-  width: min(94vw, 80dvh, 650px);
   aspect-ratio: 1;
-  container-type: inline-size;
 }
 
-.circuit-transition-scene img {
+.circuit-transition-scene img,
+.circuit-transition-scene canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -26,11 +25,6 @@
 
 .circuit-transition-zero .circuit-transition-piste {
   filter: url("#circuit-alpha");
-}
-
-.circuit-transition-chiffre {
-  font: 100cqw/1 "Helvetica Neue", Helvetica, sans-serif;
-  color: #242120;
 }
 
 .circuit-transition-arrivee {

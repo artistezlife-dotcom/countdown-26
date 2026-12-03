@@ -1,5 +1,6 @@
 import { createEngine } from "countdown-engine"
 import { installerCommandes } from "../commandes.js"
+import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste as tailleRoute } from "../cadrage-piste.js"
 import { creerRespawn } from "../respawn.js"
 
 const { renderer, run, finish } = createEngine()
@@ -13,17 +14,15 @@ function dessinerChiffre(ctx, canvas, pourCollisions = false) {
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
   ctx.fillStyle = "black"
-  ctx.textBaseline = "middle"
-  ctx.font = `${canvas.height}px Helvetica Neue, Helvetica , bold`
-  ctx.textAlign = "center"
+  configurerTextePiste(ctx)
   ctx.fillText("0", x, y)
 }
 
-const tailleRoute = 400
 const route = document.createElement("canvas")
 route.width = route.height = tailleRoute
 const ctxRoute = route.getContext("2d")
 dessinerChiffre(ctxRoute, route, true)
+const limitesChiffre = limiterChiffre(ctxRoute, "0")
 const pixels = ctxRoute.getImageData(0, 0, tailleRoute, tailleRoute).data
 
 function surLaRoute(x, y) {
@@ -82,18 +81,14 @@ function recommencer() {
 
 function update(dt) {
   const decorCharge = decor.naturalWidth > 0 && porte.naturalWidth > 0
-  if (decorCharge) {
-    ctx.fillStyle = "white"
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-  } else {
-    dessinerChiffre(ctx, canvas)
-  }
-
-  const echelle = canvas.height / tailleRoute
-  const decalageX = (canvas.width - canvas.height) / 2
-  ctx.translate(decalageX, 0)
+  ctx.fillStyle = "white"
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  const { echelle, gauche, haut } = cadrerPiste(canvas.width, canvas.height, 0,
+    decorCharge ? undefined : limitesChiffre)
+  ctx.translate(gauche, haut)
   ctx.scale(echelle, echelle)
   if (decorCharge) ctx.drawImage(decor, 0, 0, tailleRoute, tailleRoute)
+  else dessinerChiffre(ctx, route)
 
   if (!voiture.naturalWidth) return
 

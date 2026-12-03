@@ -1,5 +1,6 @@
 import { createEngine } from "countdown-engine"
 import { installerCommandes } from "../commandes.js"
+import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste as tailleRoute } from "../cadrage-piste.js"
 import { creerRespawn } from "../respawn.js"
 
 const { renderer, run, finish } = createEngine()
@@ -13,17 +14,16 @@ function dessinerChiffre(ctx, canvas, chiffre, pourCollisions = false) {
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
   ctx.fillStyle = "black"
-  ctx.textBaseline = "middle"
-  ctx.font = `${canvas.height}px Helvetica Neue, Helvetica , bold`
-  ctx.textAlign = "center"
+  configurerTextePiste(ctx)
   ctx.fillText(chiffre, x, y)
 }
 
-const tailleRoute = 400
 const route = document.createElement("canvas")
 route.width = route.height = tailleRoute
 const ctxRoute = route.getContext("2d")
 dessinerChiffre(ctxRoute, route, "8", true)
+const limites8 = limiterChiffre(ctxRoute, "8")
+const limites3 = limiterChiffre(ctxRoute, "3")
 const pixels = ctxRoute.getImageData(0, 0, tailleRoute, tailleRoute).data
 
 function surLaRoute(x, y) {
@@ -85,13 +85,8 @@ function recommencer() {
 }
 
 function update(dt) {
-  if (!voiture.naturalWidth) {
-    dessinerChiffre(ctx, canvas, "8")
-    return
-  }
-
   const freine = touches.has("ArrowDown")
-  if (!estArrivee && !aPerduLeControle) {
+  if (voiture.naturalWidth && !estArrivee && !aPerduLeControle) {
     if (!surLaPiste(position)) {
       aPerduLeControle = true
     } else if (proches(position, etapes[etape], 28)) {
@@ -106,17 +101,20 @@ function update(dt) {
   if (aPerduLeControle) {
     vitesse = Math.min(200, vitesse + 500 * dt)
     rotationSortie += 15 * dt
-  } else if (!estArrivee) {
+  } else if (voiture.naturalWidth && !estArrivee) {
     if (touches.has("ArrowLeft")) direction -= 2 * dt
     if (touches.has("ArrowRight")) direction += 2 * dt
     vitesse = freine ? 100 : vitesseNormale
   }
 
-  dessinerChiffre(ctx, canvas, estArrivee ? "3" : "8")
-  const echelle = canvas.height / tailleRoute
-  const decalageX = (canvas.width - canvas.height) / 2
-  ctx.translate(decalageX, 0)
+  ctx.fillStyle = "white"
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  const { echelle, gauche, haut } = cadrerPiste(canvas.width, canvas.height, 3,
+    estArrivee ? limites3 : limites8)
+  ctx.translate(gauche, haut)
   ctx.scale(echelle, echelle)
+  dessinerChiffre(ctx, route, estArrivee ? "3" : "8")
+  if (!voiture.naturalWidth) return
 
   let angleImage = direction + rotationSortie
   if (freine && !aPerduLeControle && !estArrivee) angleImage += touches.angleDrift

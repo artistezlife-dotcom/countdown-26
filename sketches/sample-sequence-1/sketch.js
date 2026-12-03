@@ -1,5 +1,6 @@
 import { createEngine } from "countdown-engine"
 import { installerCommandes } from "../commandes.js"
+import { cadrerPiste } from "../cadrage-piste.js"
 
 const { renderer, run, finish } = createEngine()
 const { ctx, canvas } = renderer
@@ -60,11 +61,8 @@ function update(dt) {
 //tracé du 1
 
 ctx.strokeStyle = "black"
-// Adapter le repère 400 × 400 à la fenêtre en gardant une marge verticale.
-const tailleCarre = Math.min(canvas.width, canvas.height * 0.8)
-const echelle = tailleCarre / 400
-const decalageY = (canvas.height - tailleCarre) / 2
-ctx.translate((canvas.width - tailleCarre) / 2, decalageY)
+const { echelle, gauche, haut } = cadrerPiste(canvas.width, canvas.height, 1)
+ctx.translate(gauche, haut)
 ctx.scale(echelle, echelle)
 
 // taille route
@@ -93,8 +91,8 @@ if (positionVoiture === null) {
 }
 
 	// Convertir la position de la voiture en coordonnées du canvas.
-const centreX = (canvas.width - tailleCarre) / 2 + positionVoiture.x * echelle
-const centreY = decalageY + positionVoiture.y * echelle
+const centreX = gauche + positionVoiture.x * echelle
+const centreY = haut + positionVoiture.y * echelle
 
 const surLaRoute = ctx.isPointInStroke(centreX, centreY)
 

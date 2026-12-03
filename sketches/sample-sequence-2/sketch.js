@@ -1,5 +1,6 @@
 import { createEngine } from "countdown-engine"
 import { installerCommandes } from "../commandes.js"
+import { cadrerPiste } from "../cadrage-piste.js"
 import { creerRespawn } from "../respawn.js"
 import collisions from "./Piste_2_Collisions.json"
 
@@ -57,7 +58,7 @@ function estSurLaPiste(x, y) {
   return masquePiste[indexAlpha] >= 128
 }
 
-function dessinerRoute(tailleAffichee) {
+function dessinerRoute() {
   if (!masquePiste) {
     const masque = document.createElement("canvas")
     masque.width = masque.height = taillePiste
@@ -66,9 +67,7 @@ function dessinerRoute(tailleAffichee) {
     masquePiste = contexteMasque.getImageData(0, 0, taillePiste, taillePiste).data
   }
 
-  const gauche = (canvas.width - tailleAffichee) / 2
-  const haut = (canvas.height - tailleAffichee) / 2
-  const echelle = tailleAffichee / taillePiste
+  const { gauche, haut, echelle, taille: tailleAffichee } = cadrerPiste(canvas.width, canvas.height, 2)
   const depart = { x: gauche + 270 * echelle, y: haut + 332 * echelle }
   const arrivee = { x: gauche + 148 * echelle, y: haut + 165 * echelle }
 
@@ -81,10 +80,9 @@ function dessinerRoute(tailleAffichee) {
 function update(dt) {
   ctx.fillStyle = "white"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  const tailleAffichee = Math.min(canvas.width, canvas.height)
-  if (!tailleAffichee || !piste.naturalWidth || !voiture.naturalWidth ||
+  if (!canvas.width || !canvas.height || !piste.naturalWidth || !voiture.naturalWidth ||
       !panneauxHaut.naturalWidth || !panneauxBas.naturalWidth) return
-  const { depart, arrivee, gauche, haut, echelle } = dessinerRoute(tailleAffichee)
+  const { depart, arrivee, gauche, haut, echelle } = dessinerRoute()
 
   const freine = touches.has("ArrowDown")
   if (!estArrivee) {

@@ -1,4 +1,5 @@
 import "./circuitTransitions.css"
+import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste } from "../sketches/cadrage-piste.js"
 import type { Sequence } from "./sequenceRunner.ts"
 import piste0 from "../sketches/sample-sequence-0/Piste_0.png"
 import porte0 from "../sketches/sample-sequence-0/Porte_0.png"
@@ -51,14 +52,38 @@ export function préchargerCircuit(numéro: number | undefined) {
   for (const src of assets[numéro] ?? []) void chargerImage(src).catch(() => {})
 }
 
-async function créerScène(numéro: number, entrée: boolean) {
+interface ScèneCircuit {
+  numéro: number
+  élément: HTMLElement
+  limites?: ReturnType<typeof limiterChiffre>
+  dessiner?: (tailleCss: number) => void
+}
+
+async function créerScène(numéro: number, entrée: boolean): Promise<ScèneCircuit> {
   const scène = document.createElement("div")
   scène.className = "circuit-transition-scene"
   if (numéro === 3) {
-    const chiffre = document.createElement("span")
-    chiffre.className = "circuit-transition-chiffre"
-    chiffre.textContent = entrée ? "8" : "3"
-    scène.append(chiffre)
+    const chiffre = entrée ? "8" : "3"
+    const canvas = document.createElement("canvas")
+    const ctx = canvas.getContext("2d")!
+    const limites = limiterChiffre(ctx, chiffre)
+    let taillePixels = 0
+
+    function dessiner(tailleCss: number) {
+      const nouvelleTaille = Math.max(1, Math.ceil(tailleCss * window.devicePixelRatio))
+      if (nouvelleTaille === taillePixels) return
+
+      taillePixels = nouvelleTaille
+      canvas.width = canvas.height = taillePixels
+      const résolution = taillePixels / taillePiste
+      ctx.setTransform(résolution, 0, 0, résolution, 0, 0)
+      configurerTextePiste(ctx)
+      ctx.fillStyle = "#242120"
+      ctx.fillText(chiffre, taillePiste / 2, taillePiste / 2)
+    }
+
+    scène.append(canvas)
+    return { numéro, élément: scène, limites, dessiner }
   } else {
     if (numéro === 0) scène.classList.add("circuit-transition-zero")
     const images = await Promise.all(assets[numéro].map(chargerImage))
@@ -69,7 +94,7 @@ async function créerScène(numéro: number, entrée: boolean) {
       scène.append(copie)
     })
   }
-  return scène
+  return { numéro, élément: scène }
 }
 
 let carteLentille: string | undefined
@@ -152,27 +177,39 @@ export async function jouerTransitionCircuit(
   repère.className = "circuit-transition-arrivee"
   repère.textContent = "Arrivée"
   const filtres = créerFiltres(calque)
-  calque.append(ancien)
-  if (suivant) calque.append(suivant)
+  calque.append(ancien.élément)
+  if (suivant) calque.append(suivant.élément)
   calque.append(repère)
   main.append(calque)
 
   signal.addEventListener("abort", () => calque.remove(), { once: true })
 
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    ancien.hidden = true
+    ancien.élément.hidden = true
+    if (suivant) cadrerScène(suivant)
     repère.hidden = true
     return calque
   }
 
+  function cadrerScène(scène: ScèneCircuit) {
+    const cadrage = cadrerPiste(calque.clientWidth, calque.clientHeight, scène.numéro, scène.limites)
+    const style = scène.élément.style
+    style.width = `${cadrage.taille}px`
+    scène.dessiner?.(cadrage.taille)
+    style.left = `${cadrage.gauche}px`
+    style.top = `${cadrage.haut}px`
+    style.transformOrigin = `${cadrage.origineX / taillePiste * 100}% ${cadrage.origineY / taillePiste * 100}%`
+  }
+
   function placer(
-    scène: HTMLElement, déplacement: number, recul: number, visible: boolean,
+    scène: ScèneCircuit, déplacement: number, recul: number, visible: boolean,
     phase: "sortie" | "entree", fish: number, flou: number,
   ) {
-    scène.style.transform = `translate(${déplacement}px, ${-6 * recul}%)
+    cadrerScène(scène)
+    scène.élément.style.transform = `translate(${déplacement}px, ${-6 * recul}%)
       rotateX(${13 * recul}deg) scale(${1 - 0.52 * recul})`
-    scène.style.visibility = visible ? "visible" : "hidden"
-    scène.style.filter = fish > 0.001 ? `url("#circuit-fish-${phase}")`
+    scène.élément.style.visibility = visible ? "visible" : "hidden"
+    scène.élément.style.filter = fish > 0.001 ? `url("#circuit-fish-${phase}")`
       : flou > 0.05 ? 'url("#circuit-flou")' : ""
     if (fish > 0.001) filtres[phase].setAttribute("scale", String(fish * 1.3))
   }
