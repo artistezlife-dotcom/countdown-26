@@ -1,4 +1,5 @@
 import { createEngine } from "countdown-engine"
+import collisions from "./Piste_2_Collisions.json"
 
 const { renderer, run, finish } = createEngine()
 const { ctx, canvas } = renderer
@@ -6,7 +7,28 @@ const { ctx, canvas } = renderer
 const voiture = new Image()
 voiture.src = new URL("../sample-sequence-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
 
+const piste = new Image()
+piste.src = new URL("./Piste_2_Transparent.png", import.meta.url)
+
+const panneauxHaut = new Image()
+panneauxHaut.src = new URL("./Panneaux_Haut_Droite.png", import.meta.url)
+
+const panneauxBas = new Image()
+panneauxBas.src = new URL("./Panneaux_Bas_Gauche.png", import.meta.url)
+
+const taillePiste = 400
+const rayonCollisionVoiture = 14
 const vitesseNormale = 120
+const obstacles = collisions.objets.map(function ({ polygone }) {
+  const zone = new Path2D()
+  const [premierPoint, ...autresPoints] = polygone
+  zone.moveTo(premierPoint[0] * taillePiste, premierPoint[1] * taillePiste)
+  for (const [x, y] of autresPoints) zone.lineTo(x * taillePiste, y * taillePiste)
+  zone.closePath()
+  return zone
+})
+
+let masquePiste
 const touches = new Set()
 let positionVoiture
 let directionVoiture
@@ -36,44 +58,40 @@ window.addEventListener("keyup", (event) => touches.delete(event.key))
 window.addEventListener("blur", () => touches.clear())
 document.querySelector("#recommencer").addEventListener("click", recommencer)
 
-function dessinerRoute() {
-  ctx.font = `${canvas.height}px Helvetica Neue, Helvetica , bold`
-  ctx.textAlign = "center"
-  ctx.textBaseline = "middle"
-  const lettre = ctx.measureText("2")
-  const largeur = lettre.actualBoundingBoxLeft + lettre.actualBoundingBoxRight
-  const hauteur = lettre.actualBoundingBoxAscent + lettre.actualBoundingBoxDescent
-  const echelle = hauteur / 300
-  const epaisseur = 55 * echelle
-  const gauche = canvas.width / 2 - lettre.actualBoundingBoxLeft + epaisseur / 2
-  const haut = canvas.height / 2 - lettre.actualBoundingBoxAscent + epaisseur / 2
-  const x = (fraction) => gauche + fraction * (largeur - epaisseur)
-  const y = (fraction) => haut + fraction * (hauteur - epaisseur)
+function estSurLaPiste(x, y) {
+  if (x < 0 || x >= taillePiste || y < 0 || y >= taillePiste) return false
+  const indexAlpha = (Math.floor(y) * taillePiste + Math.floor(x)) * 4 + 3
+  return masquePiste[indexAlpha] >= 128
+}
 
-  const depart = { x: x(1), y: y(1) }
-  const arrivee = { x: x(0.03), y: y(0.24) }
-  const route = new Path2D()
-  route.moveTo(arrivee.x, arrivee.y)
-  route.bezierCurveTo(x(0.03), y(0.08), x(0.24), y(0), x(0.52), y(0))
-  route.bezierCurveTo(x(0.83), y(0), x(1), y(0.12), x(1), y(0.31))
-  route.bezierCurveTo(x(1), y(0.51), x(0.52), y(0.61), x(0.18), y(0.84))
-  route.bezierCurveTo(x(0), y(0.96), x(0), y(1), x(0.23), y(1))
-  route.lineTo(depart.x, depart.y)
+function dessinerRoute(tailleAffichee) {
+  if (!masquePiste) {
+    const masque = document.createElement("canvas")
+    masque.width = masque.height = taillePiste
+    const contexteMasque = masque.getContext("2d")
+    contexteMasque.drawImage(piste, 0, 0, taillePiste, taillePiste)
+    masquePiste = contexteMasque.getImageData(0, 0, taillePiste, taillePiste).data
+  }
 
-  ctx.lineWidth = epaisseur
-  ctx.lineJoin = "round"
-  ctx.lineCap = "round"
-  ctx.strokeStyle = "black"
-  ctx.stroke(route)
+  const gauche = (canvas.width - tailleAffichee) / 2
+  const haut = (canvas.height - tailleAffichee) / 2
+  const echelle = tailleAffichee / taillePiste
+  const depart = { x: gauche + 270 * echelle, y: haut + 332 * echelle }
+  const arrivee = { x: gauche + 148 * echelle, y: haut + 165 * echelle }
 
-  return { depart, arrivee, route, echelle }
+  ctx.drawImage(piste, gauche, haut, tailleAffichee, tailleAffichee)
+  ctx.drawImage(panneauxHaut, gauche, haut, tailleAffichee, tailleAffichee)
+  ctx.drawImage(panneauxBas, gauche, haut, tailleAffichee, tailleAffichee)
+  return { depart, arrivee, gauche, haut, echelle }
 }
 
 function update(dt) {
   ctx.fillStyle = "white"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  const { depart, arrivee, route, echelle } = dessinerRoute()
-  if (!voiture.naturalWidth || echelle <= 0) return
+  const tailleAffichee = Math.min(canvas.width, canvas.height)
+  if (!tailleAffichee || !piste.naturalWidth || !voiture.naturalWidth ||
+      !panneauxHaut.naturalWidth || !panneauxBas.naturalWidth) return
+  const { depart, arrivee, gauche, haut, echelle } = dessinerRoute(tailleAffichee)
 
   const freine = touches.has("ArrowDown")
   if (!estArrivee) {
@@ -92,8 +110,19 @@ function update(dt) {
 
   let x = depart.x + positionVoiture.x * echelle
   let y = depart.y + positionVoiture.y * echelle
-  const surLaRoute = ctx.isPointInStroke(route, x, y)
-  if (!surLaRoute) aPerduLeControle = true
+  if (!estArrivee && !aPerduLeControle) {
+    const xPiste = (x - gauche) / echelle
+    const yPiste = (y - haut) / echelle
+    ctx.save()
+    ctx.lineWidth = rayonCollisionVoiture * 2
+    ctx.lineJoin = "round"
+    const toucheUnObstacle = obstacles.some(function (zone) {
+      return ctx.isPointInPath(zone, xPiste, yPiste) || ctx.isPointInStroke(zone, xPiste, yPiste)
+    })
+    ctx.restore()
+
+    if (!estSurLaPiste(xPiste, yPiste) || toucheUnObstacle) aPerduLeControle = true
+  }
 
   if (!aPerduLeControle && Math.hypot(x - arrivee.x, y - arrivee.y) < 14 * echelle) {
     estArrivee = true

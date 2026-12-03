@@ -1,6 +1,6 @@
 import { createEngine } from "countdown-engine"
 
-const { renderer, run } = createEngine()
+const { renderer, run, finish } = createEngine()
 const { ctx, canvas } = renderer
 
 function dessinerChiffre(ctx, canvas, chiffre) {
@@ -135,6 +135,8 @@ function update(dt) {
   ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
   ctx.restore()
 
+  if (estArrivee && window.parent !== window) finish()
+
   if (!estArrivee) {
     const avance = vitesse * dt
     position.x += Math.sin(direction) * avance
@@ -144,4 +146,3 @@ function update(dt) {
 
 recommencer()
 run(update)
-finish()

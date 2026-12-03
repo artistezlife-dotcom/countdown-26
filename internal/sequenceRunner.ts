@@ -68,6 +68,14 @@ export class SequenceRunner extends EventTarget {
 
     this.setFilter(getFilterFromUrl())
 
+    window.addEventListener("keydown", (event) => {
+      if (event.key.toLowerCase() === "n" && !event.repeat &&
+          !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault()
+        this.activatePreloaded()
+      }
+    })
+
     window.addEventListener("message", (event) => {
       if (event.data === "finished") {
         this.activatePreloaded()

@@ -24,8 +24,11 @@ export function createIframeClient() {
 
     // press "n" to skip to the next sketch
     window.addEventListener("keydown", (event) => {
-        if (event.key === "n")
+        if (event.key.toLowerCase() === "n" && !event.repeat &&
+            !event.ctrlKey && !event.metaKey && !event.altKey) {
+            event.preventDefault()
             sendFinishSignal()
+        }
     }, {
         capture: true
     })

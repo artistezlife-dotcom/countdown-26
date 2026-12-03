@@ -1,6 +1,6 @@
 import { createEngine } from "countdown-engine"
 
-const { renderer, run } = createEngine()
+const { renderer, run, finish } = createEngine()
 const { ctx, canvas } = renderer
 
 const decor = new Image()
@@ -169,7 +169,10 @@ if (aPerduLeControle) {
 
 	if (decorCharge) ctx.drawImage(porte, 0, 0, 400, 400)
 
-	if (estArrivee) return
+	if (estArrivee) {
+		if (window.parent !== window) finish()
+		return
+	}
 
 	// À un angle de 0, le nez de la voiture pointe vers le haut.
 	const avance = vitesse * dt
@@ -180,4 +183,3 @@ if (aPerduLeControle) {
 }
 
 run(update)
-finish()
