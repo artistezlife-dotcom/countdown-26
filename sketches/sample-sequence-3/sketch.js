@@ -144,3 +144,4 @@ function update(dt) {
 
 recommencer()
 run(update)
+finish()

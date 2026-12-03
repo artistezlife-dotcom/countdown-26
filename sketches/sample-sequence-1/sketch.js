@@ -85,8 +85,8 @@ function update(dt) {
 //tracé du 1
 
 ctx.strokeStyle = "black"
-// Garder le repère 400 × 400 au centre et laisser de la place au-dessus.
-const tailleCarre = Math.min(400 * window.devicePixelRatio, canvas.width, canvas.height * 0.8)
+// Adapter le repère 400 × 400 à la fenêtre en gardant une marge verticale.
+const tailleCarre = Math.min(canvas.width, canvas.height * 0.8)
 const echelle = tailleCarre / 400
 const decalageY = (canvas.height - tailleCarre) / 2
 ctx.translate((canvas.width - tailleCarre) / 2, decalageY)
@@ -180,3 +180,4 @@ if (aPerduLeControle) {
 }
 
 run(update)
+finish()
