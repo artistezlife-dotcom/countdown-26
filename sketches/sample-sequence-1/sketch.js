@@ -31,13 +31,18 @@ function recommencer() {
 	estEntreeSurLaRoute = false
 	aPerduLeControle = false
 	rotationSortie = 0
+	tempsDepuisSortie = 0
+	ancienneVoiture = null
 }
 
 let estEntreeSurLaRoute = false
 let aPerduLeControle = false
 let rotationSortie = 0
+let tempsDepuisSortie = 0
+let ancienneVoiture = null
 
-//prof
+
+
 function update(dt) {
 	const tourneAGauche = touches.has("ArrowLeft")
 	const tourneADroite = touches.has("ArrowRight")
@@ -124,13 +129,26 @@ if (!aPerduLeControle && !estArrivee) {
 let angleImage = directionVoiture
 
 if (aPerduLeControle) {
+	tempsDepuisSortie += dt
 	vitesse = Math.min(200, vitesse + 500 * dt)
 	rotationSortie = rotationSortie + 15 * dt
 	angleImage = angleImage + rotationSortie
 } else if (freine && !estArrivee) {
 	angleImage += touches.angleDrift
 }
+if (ancienneVoiture) {
+	const crash = ancienneVoiture
+	crash.vitesse = Math.min(200, crash.vitesse + 500 * dt)
+	crash.x += Math.sin(crash.direction) * crash.vitesse * dt
+	crash.y -= Math.cos(crash.direction) * crash.vitesse * dt
+	crash.angle += 15 * dt
 
+	ctx.save()
+	ctx.translate(crash.x, crash.y)
+	ctx.rotate(crash.angle)
+	ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
+	ctx.restore()
+}
 	ctx.save()
 	ctx.translate(positionVoiture.x, positionVoiture.y)
 	ctx.rotate(angleImage)
@@ -148,6 +166,17 @@ if (aPerduLeControle) {
 	const avance = vitesse * dt
 	positionVoiture.x = positionVoiture.x + Math.sin(directionVoiture) * avance
 	positionVoiture.y = positionVoiture.y - Math.cos(directionVoiture) * avance
+	if (aPerduLeControle && tempsDepuisSortie >= 1) {
+		const crash = {
+			...positionVoiture,
+			direction: directionVoiture,
+			angle: angleImage,
+			vitesse
+		}
+
+		recommencer()
+		ancienneVoiture = crash
+	}
 }
 
 }

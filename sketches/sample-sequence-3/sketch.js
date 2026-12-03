@@ -1,5 +1,6 @@
 import { createEngine } from "countdown-engine"
 import { installerCommandes } from "../commandes.js"
+import { creerRespawn } from "../respawn.js"
 
 const { renderer, run, finish } = createEngine()
 const { ctx, canvas } = renderer
@@ -60,6 +61,7 @@ const voiture = new Image()
 voiture.src = new URL("../sample-sequence-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
 
 const touches = installerCommandes(recommencer)
+const respawn = creerRespawn(recommencer)
 const commandes = ["ArrowLeft", "ArrowRight", "ArrowDown"]
 const vitesseNormale = 120
 let position
@@ -72,6 +74,7 @@ let estArrivee
 
 function recommencer() {
   touches.clear()
+  respawn.effacer()
   position = { x: depart.x, y: depart.y }
   direction = Math.PI
   vitesse = vitesseNormale
@@ -120,6 +123,7 @@ function update(dt) {
 
   const largeur = 40
   const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth
+  respawn.dessiner(dt, ctx, voiture, largeur, hauteur)
   ctx.save()
   ctx.translate(position.x, position.y)
   ctx.rotate(angleImage)
@@ -133,6 +137,8 @@ function update(dt) {
     position.x += Math.sin(direction) * avance
     position.y -= Math.cos(direction) * avance
   }
+
+  if (aPerduLeControle) respawn.actualiser(dt, position, direction, angleImage, vitesse)
 }
 
 recommencer()

@@ -1,5 +1,6 @@
 import { createEngine } from "countdown-engine"
 import { installerCommandes } from "../commandes.js"
+import { creerRespawn } from "../respawn.js"
 import collisions from "./Piste_2_Collisions.json"
 
 const { renderer, run, finish } = createEngine()
@@ -31,6 +32,7 @@ const obstacles = collisions.objets.map(function ({ polygone }) {
 
 let masquePiste
 const touches = installerCommandes(recommencer)
+const respawn = creerRespawn(recommencer)
 let positionVoiture
 let directionVoiture
 let vitesse
@@ -40,6 +42,7 @@ let estArrivee
 
 function recommencer() {
   touches.clear()
+  respawn.effacer()
   positionVoiture = { x: 0, y: 0 }
   directionVoiture = -Math.PI / 2
   vitesse = vitesseNormale
@@ -129,12 +132,14 @@ function update(dt) {
 
   const largeur = 40 * echelle
   const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth
+  respawn.dessiner(dt, ctx, voiture, largeur, hauteur, depart.x, depart.y, echelle)
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(angleImage)
   ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
   ctx.restore()
 
+  if (aPerduLeControle) respawn.actualiser(dt, positionVoiture, directionVoiture, angleImage, vitesse)
   if (estArrivee && window.parent !== window) finish()
 }
 
