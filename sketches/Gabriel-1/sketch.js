@@ -1,3 +1,4 @@
+import { jeepUrl, dimensionsJeep } from "../Gabriel-0/jeep.js"
 import { createEngine } from "countdown-engine"
 import { creerMoteurCircuit } from "../Gabriel-0/circuitTransitions.ts"
 import { createCar, stepCar, stepTime } from "../Gabriel-0/driving.mjs"
@@ -15,7 +16,7 @@ porte.src = new URL("./Porte_1.png", import.meta.url)
 
 //image Voiture !!
 const voiture = new Image()
-voiture.src = new URL("../Gabriel-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
+voiture.src = jeepUrl
 
 let positionVoiture = null
 const arrivee = { x: 100, y: 100 }
@@ -97,8 +98,7 @@ if (decorCharge) {
 
 // Dessiner et déplacer la voiture.
 if (voiture.naturalWidth > 0) {
-	const largeur = 40 * 355 / 309
-	const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth
+	const { largeur, hauteur } = dimensionsJeep(40 * 355 / 309)
 
 if (positionVoiture === null) {
 	positionVoiture = { x: 200, y: 350 }

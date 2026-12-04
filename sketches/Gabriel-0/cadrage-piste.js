@@ -2,9 +2,10 @@ export const taillePiste = 400
 
 // Bounds of the opaque track in the original 400 × 400 coordinates.
 const limitesPng = {
-  0: { centreX: 200, centreY: 177.5, hauteur: 309 },
+  0: { centreX: 221, centreY: 187, hauteur: 303 },
   1: { centreX: 183, centreY: 200.5, hauteur: 355 },
   2: { centreX: 211.5, centreY: 224, hauteur: 268 },
+  3: { centreX: 171, centreY: 230, hauteur: 246 },
 }
 
 export function configurerTextePiste(ctx) {
@@ -30,6 +31,7 @@ export function cadrerPiste(largeur, hauteur, numéro, limites = limitesPng[num�
   const echelle = hauteurVisible / limites.hauteur
   return {
     echelle,
+    hauteurPiste: limites.hauteur,
     taille: taillePiste * echelle,
     gauche: largeur / 2 - limites.centreX * echelle,
     haut: hauteur / 2 - limites.centreY * echelle,

@@ -1,28 +1,24 @@
+import { jeepUrl, dimensionsJeep } from "../Gabriel-0/jeep.js"
 import { createEngine } from "countdown-engine"
 import { creerMoteurCircuit } from "../Gabriel-0/circuitTransitions.ts"
 import { createCar, stepCar, stepTime } from "../Gabriel-0/driving.mjs"
 import { installerCommandes } from "../Gabriel-0/commandes.js"
 import { cadrerPiste } from "../Gabriel-0/cadrage-piste.js"
 import { creerRespawn } from "../Gabriel-0/respawn.js"
-import collisions from "./Piste_2_Collisions.json"
 
-const { renderer, run, finish } = creerMoteurCircuit(createEngine, 2, [new URL("./Piste_2_Transparent.png", import.meta.url).href, new URL("./Panneaux_Haut_Droite.png", import.meta.url).href, new URL("./Panneaux_Bas_Gauche.png", import.meta.url).href])
+const { renderer, run, finish } = creerMoteurCircuit(createEngine, 2, [new URL("./Piste_2_Transparent.png", import.meta.url).href, new URL("./Porte_2.png", import.meta.url).href])
 const { ctx, canvas } = renderer
 
 const voiture = new Image()
-voiture.src = new URL("../Gabriel-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
+voiture.src = jeepUrl
 
 const piste = new Image()
 piste.src = new URL("./Piste_2_Transparent.png", import.meta.url)
 
-const panneauxHaut = new Image()
-panneauxHaut.src = new URL("./Panneaux_Haut_Droite.png", import.meta.url)
-
-const panneauxBas = new Image()
-panneauxBas.src = new URL("./Panneaux_Bas_Gauche.png", import.meta.url)
+const porte = new Image()
+porte.src = new URL("./Porte_2.png", import.meta.url)
 
 const taillePiste = 400
-const rayonCollisionVoiture = 14
 const reglages = {
   speed: 6,
   brakeSpeed: 5,
@@ -37,17 +33,9 @@ const reglages = {
 const pixelsParMetre = 20
 let physique
 let tempsAccumule = 0
-const obstacles = collisions.objets.map(function ({ polygone }) {
-  const zone = new Path2D()
-  const [premierPoint, ...autresPoints] = polygone
-  zone.moveTo(premierPoint[0] * taillePiste, premierPoint[1] * taillePiste)
-  for (const [x, y] of autresPoints) zone.lineTo(x * taillePiste, y * taillePiste)
-  zone.closePath()
-  return zone
-})
 
 let masquePiste
-const touches = installerCommandes(false)
+const touches = installerCommandes()
 const respawn = creerRespawn(recommencer)
 let positionVoiture
 let directionVoiture
@@ -85,24 +73,23 @@ function dessinerRoute() {
   }
 
   const { gauche, haut, echelle, taille: tailleAffichee } = cadrerPiste(canvas.width, canvas.height, 2)
-  const depart = { x: gauche + 270 * echelle, y: haut + 332 * echelle }
+  const depart = { x: gauche + 270 * echelle, y: haut + 310 * echelle }
   const arrivee = { x: gauche + 148 * echelle, y: haut + 165 * echelle }
 
   ctx.drawImage(piste, gauche, haut, tailleAffichee, tailleAffichee)
-  ctx.drawImage(panneauxHaut, gauche, haut, tailleAffichee, tailleAffichee)
-  ctx.drawImage(panneauxBas, gauche, haut, tailleAffichee, tailleAffichee)
-  ctx.drawImage(panneauxHaut, gauche, haut, tailleAffichee, tailleAffichee)
-  ctx.drawImage(panneauxBas, gauche, haut, tailleAffichee, tailleAffichee)
-  return { depart, arrivee, gauche, haut, echelle }
+  return { depart, arrivee, gauche, haut, echelle, tailleAffichee }
 }
 
 function update(dt) {
   dt = Math.min(dt, 0.1)
   ctx.fillStyle = "white"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  if (!canvas.width || !canvas.height || !piste.naturalWidth || !voiture.naturalWidth ||
-      !panneauxHaut.naturalWidth || !panneauxBas.naturalWidth) return
-  const { depart, arrivee, gauche, haut, echelle } = dessinerRoute()
+  if (!canvas.width || !canvas.height || !piste.naturalWidth) return
+  const { depart, arrivee, gauche, haut, echelle, tailleAffichee } = dessinerRoute()
+  if (!voiture.naturalWidth) {
+    if (porte.naturalWidth) ctx.drawImage(porte, gauche, haut, tailleAffichee, tailleAffichee)
+    return
+  }
 
   const freine = touches.has("ArrowDown")
   if (!estArrivee) {
@@ -130,15 +117,7 @@ function update(dt) {
   if (!estArrivee && !aPerduLeControle) {
     const xPiste = (x - gauche) / echelle
     const yPiste = (y - haut) / echelle
-    ctx.save()
-    ctx.lineWidth = rayonCollisionVoiture * 2
-    ctx.lineJoin = "round"
-    const toucheUnObstacle = obstacles.some(function (zone) {
-      return ctx.isPointInPath(zone, xPiste, yPiste) || ctx.isPointInStroke(zone, xPiste, yPiste)
-    })
-    ctx.restore()
-
-    if (!estSurLaPiste(xPiste, yPiste) || toucheUnObstacle) aPerduLeControle = true
+    if (!estSurLaPiste(xPiste, yPiste)) aPerduLeControle = true
   }
 
   if (!aPerduLeControle && Math.hypot(x - arrivee.x, y - arrivee.y) < 14 * echelle) {
@@ -153,14 +132,15 @@ function update(dt) {
   let angleImage = directionVoiture
   if (aPerduLeControle) angleImage += rotationSortie
 
-  const largeur = 40 * 268 / 309 * echelle
-  const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth
+  const { largeur, hauteur } = dimensionsJeep(40 * 268 / 309 * echelle)
   respawn.dessiner(dt, ctx, voiture, largeur, hauteur, depart.x, depart.y, echelle)
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(angleImage)
   ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
   ctx.restore()
+
+  if (porte.naturalWidth) ctx.drawImage(porte, gauche, haut, tailleAffichee, tailleAffichee)
 
   if (aPerduLeControle) respawn.actualiser(dt, positionVoiture, directionVoiture, angleImage, vitesse)
   if (estArrivee) finish()

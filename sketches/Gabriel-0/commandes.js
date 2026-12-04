@@ -1,106 +1,22 @@
-import "./commandes.css"
+const directions = new Set(["ArrowLeft", "ArrowDown", "ArrowRight"])
 
-const images = import.meta.glob("../Gabriel-2/touches/*.png", {
-  eager: true,
-  query: "?url",
-  import: "default"
-})
-
-function creerBouton(nom, libelle) {
-  const bouton = document.createElement("button")
-  bouton.type = "button"
-  bouton.setAttribute("aria-label", libelle)
-
-  for (const etat of ["Repos", "Enfoncee"]) {
-    const image = document.createElement("img")
-    image.src = images[`../Gabriel-2/touches/Touche_${nom}_${etat}.png`]
-    image.alt = ""
-    if (etat === "Enfoncee") image.className = "enfoncee"
-    bouton.append(image)
-  }
-
-  return bouton
-}
-
-export function installerCommandes(ancienDrift = true) {
-  const commandes = document.createElement("div")
-  commandes.id = "commandes"
-
-  const touchesClavier = new Set()
-  const boutons = new Map()
-  const pointeurs = new Map()
-  let angleDrift = 22 * Math.PI / 180
-  let freinAppuye = false
-
-  function has(touche) {
-    return touchesClavier.has(touche) || pointeurs.get(touche).size > 0
-  }
-
-  function actualiser(touche) {
-    const appuye = has(touche)
-    boutons.get(touche).classList.toggle("appuye", appuye)
-
-    if (ancienDrift && touche === "ArrowDown") {
-      if (appuye && !freinAppuye) angleDrift = -angleDrift
-      freinAppuye = appuye
-    }
-  }
-
-  function clear() {
-    touchesClavier.clear()
-    for (const [touche, actifs] of pointeurs) {
-      actifs.clear()
-      actualiser(touche)
-    }
-  }
-
-  const directions = [
-    ["ArrowLeft", "Gauche", "Tourner à gauche"],
-    ["ArrowDown", "Bas", "Freiner"],
-    ["ArrowRight", "Droite", "Tourner à droite"]
-  ]
-
-  for (const [touche, nom, libelle] of directions) {
-    const bouton = creerBouton(nom, libelle)
-    const actifs = new Set()
-    bouton.dataset.touche = touche
-    boutons.set(touche, bouton)
-    pointeurs.set(touche, actifs)
-    commandes.append(bouton)
-
-    bouton.addEventListener("pointerdown", function (event) {
-      if (event.button !== 0) return
-      bouton.setPointerCapture(event.pointerId)
-      actifs.add(event.pointerId)
-      actualiser(touche)
-    })
-
-    bouton.addEventListener("lostpointercapture", function (event) {
-      actifs.delete(event.pointerId)
-      actualiser(touche)
-    })
-  }
-
-  document.body.append(commandes)
+export function installerCommandes() {
+  const touches = new Set()
 
   window.addEventListener("keydown", function (event) {
-    if (!boutons.has(event.key)) return
+    if (!directions.has(event.key)) return
     event.preventDefault()
-    touchesClavier.add(event.key)
-    actualiser(event.key)
+    touches.add(event.key)
   })
 
   window.addEventListener("keyup", function (event) {
-    if (touchesClavier.delete(event.key)) actualiser(event.key)
+    touches.delete(event.key)
   })
 
-  window.addEventListener("blur", function () {
-    clear()
-  })
-
-  return {
-    has,
-    clear,
-    get angleDrift() { return angleDrift }
+  function clear() {
+    touches.clear()
   }
+
+  window.addEventListener("blur", clear)
+  return { has: touche => touches.has(touche), clear }
 }

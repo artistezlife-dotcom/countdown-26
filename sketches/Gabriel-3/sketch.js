@@ -1,3 +1,4 @@
+import { jeepUrl, dimensionsJeep } from "../Gabriel-0/jeep.js"
 import { createEngine } from "countdown-engine"
 import { creerMoteurCircuit } from "../Gabriel-0/circuitTransitions.ts"
 import { createCar, stepCar, stepTime } from "../Gabriel-0/driving.mjs"
@@ -5,46 +6,28 @@ import { installerCommandes } from "../Gabriel-0/commandes.js"
 import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste as tailleRoute } from "../Gabriel-0/cadrage-piste.js"
 import { creerRespawn } from "../Gabriel-0/respawn.js"
 
-const { renderer, run, finish } = creerMoteurCircuit(createEngine, 3)
+const pisteUrl = new URL("./Piste_8.png", import.meta.url).href
+const porteUrl = new URL("./Porte_8.png", import.meta.url).href
+const { renderer, run, finish } = creerMoteurCircuit(createEngine, 3, [pisteUrl, porteUrl])
 const { ctx, canvas } = renderer
 
-function dessinerChiffre(ctx, canvas, chiffre, pourCollisions = false) {
-  const x = canvas.width / 2
-  const y = canvas.height / 2
+const piste = new Image()
+piste.src = pisteUrl
+const porte = new Image()
+porte.src = porteUrl
+const limites3 = limiterChiffre(ctx, "3")
+let masquePiste
 
-  ctx.fillStyle = "white"
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-
-  ctx.fillStyle = "black"
-  configurerTextePiste(ctx)
-  ctx.fillText(chiffre, x, y)
-}
-
-const route = document.createElement("canvas")
-route.width = route.height = tailleRoute
-const ctxRoute = route.getContext("2d")
-dessinerChiffre(ctxRoute, route, "8", true)
-const limites8 = limiterChiffre(ctxRoute, "8")
-const limites3 = limiterChiffre(ctxRoute, "3")
-const pixels = ctxRoute.getImageData(0, 0, tailleRoute, tailleRoute).data
-
-function surLaRoute(x, y) {
-  x = Math.floor(x)
-  y = Math.floor(y)
-  if (x < 0 || x >= tailleRoute || y < 0 || y >= tailleRoute) return false
-  return pixels[(y * tailleRoute + x) * 4] < 128
-}
-
-// Les points valident le passage dans les deux boucles, sans guider la voiture.
-const depart = { x: 123, y: 245 }
-const croisement = { x: 200, y: 176 }
+// Les points suivent les deux boucles du rendu.
+const depart = { x: 117, y: 253 }
+const croisement = { x: 177, y: 221 }
 const etapes = [
-  { x: 200, y: 313 },
-  { x: 268, y: 232 },
+  { x: 177, y: 337 },
+  { x: 244, y: 277 },
   croisement,
-  { x: 135, y: 120 },
-  { x: 200, y: 56 },
-  { x: 265, y: 120 },
+  { x: 121, y: 166 },
+  { x: 178, y: 120 },
+  { x: 233, y: 166 },
   croisement,
   depart
 ]
@@ -54,15 +37,17 @@ function proches(point, cible, rayon) {
 }
 
 function surLaPiste(point) {
-  const dansLeRaccord = Math.abs(point.y - croisement.y) < 23 &&
-    Math.abs(point.x - croisement.x) < 42
-  return surLaRoute(point.x, point.y) || dansLeRaccord
+  const x = Math.floor(point.x)
+  const y = Math.floor(point.y)
+  if (x < 80 || x > 259 || y < 106 || y > 353) return false
+  const pixel = (y * tailleRoute + x) * 4
+  return masquePiste[pixel + 3] >= 128 && masquePiste[pixel] > masquePiste[pixel + 2] * 1.15
 }
 
 const voiture = new Image()
-voiture.src = new URL("../Gabriel-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
+voiture.src = jeepUrl
 
-const touches = installerCommandes(false)
+const touches = installerCommandes()
 const respawn = creerRespawn(recommencer)
 // Réglages du 3, testés dans Driving.
 const reglages = {
@@ -104,6 +89,18 @@ function recommencer() {
 function update(dt) {
   dt = Math.min(dt, 0.1)
   const freine = touches.has("ArrowDown")
+  ctx.fillStyle = "white"
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  if (!piste.naturalWidth) return
+
+  if (!masquePiste) {
+    const route = document.createElement("canvas")
+    route.width = route.height = tailleRoute
+    const ctxRoute = route.getContext("2d")
+    ctxRoute.drawImage(piste, 0, 0, tailleRoute, tailleRoute)
+    masquePiste = ctxRoute.getImageData(0, 0, tailleRoute, tailleRoute).data
+  }
+
   if (voiture.naturalWidth && !estArrivee && !aPerduLeControle) {
     if (!surLaPiste(position)) {
       aPerduLeControle = true
@@ -135,27 +132,31 @@ function update(dt) {
     vitesse = Math.hypot(physique.vx, physique.vy) * pixelsParMetre
   }
 
-  ctx.fillStyle = "white"
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  const { echelle, gauche, haut } = cadrerPiste(canvas.width, canvas.height, 3,
-    estArrivee ? limites3 : limites8)
+  const { echelle, gauche, haut, hauteurPiste } = cadrerPiste(canvas.width, canvas.height, 3,
+    estArrivee ? limites3 : undefined)
   ctx.translate(gauche, haut)
   ctx.scale(echelle, echelle)
-  dessinerChiffre(ctx, route, estArrivee ? "3" : "8")
+  if (estArrivee) {
+    configurerTextePiste(ctx)
+    ctx.fillStyle = "black"
+    ctx.fillText("3", tailleRoute / 2, tailleRoute / 2)
+  } else {
+    ctx.drawImage(piste, 0, 0, tailleRoute, tailleRoute)
+  }
   if (!voiture.naturalWidth) return
 
   const angleImage = direction + rotationSortie
 
-  const largeur = 40 * (estArrivee ? limites3 : limites8).hauteur / 309
-  const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth
+  const { largeur, hauteur } = dimensionsJeep(40 * hauteurPiste / 309)
   respawn.dessiner(dt, ctx, voiture, largeur, hauteur)
   ctx.save()
-  ctx.translate(position.x, position.y)
+  ctx.translate(estArrivee ? 123 : position.x, estArrivee ? 245 : position.y)
   ctx.rotate(angleImage)
   ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
   ctx.restore()
 
   if (estArrivee) finish()
+  else if (porte.naturalWidth) ctx.drawImage(porte, 0, 0, tailleRoute, tailleRoute)
 
   if (aPerduLeControle && !estArrivee) {
     const avance = vitesse * dt

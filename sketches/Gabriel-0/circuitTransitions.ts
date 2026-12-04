@@ -42,8 +42,8 @@ interface ScèneCircuit {
 async function créerScène(numéro: number, entrée: boolean, sources: string[]): Promise<ScèneCircuit> {
   const scène = document.createElement("div")
   scène.className = "circuit-transition-scene"
-  if (numéro === 3) {
-    const chiffre = entrée ? "8" : "3"
+  if (numéro === 3 && !entrée) {
+    const chiffre = "3"
     const canvas = document.createElement("canvas")
     const ctx = canvas.getContext("2d")!
     const limites = limiterChiffre(ctx, chiffre)
