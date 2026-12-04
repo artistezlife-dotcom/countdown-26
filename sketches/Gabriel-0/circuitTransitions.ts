@@ -1,20 +1,6 @@
 import "./circuitTransitions.css"
-import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste } from "../sketches/cadrage-piste.js"
-import type { Sequence } from "./sequenceRunner.ts"
-import piste0 from "../sketches/sample-sequence-0/Piste_0.png"
-import porte0 from "../sketches/sample-sequence-0/Porte_0.png"
-import piste1 from "../sketches/sample-sequence-1/Piste_1.png"
-import porte1 from "../sketches/sample-sequence-1/Porte_1.png"
-import piste2 from "../sketches/sample-sequence-2/Piste_2_Transparent.png"
-import panneauxHaut from "../sketches/sample-sequence-2/Panneaux_Haut_Droite.png"
-import panneauxBas from "../sketches/sample-sequence-2/Panneaux_Bas_Gauche.png"
-
-const assets: Record<number, string[]> = {
-  0: [piste0, porte0],
-  1: [piste1, porte1],
-  2: [piste2, panneauxHaut, panneauxBas],
-}
-
+import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste } from "./cadrage-piste.js"
+import type { Engine, UpdateFunction } from "countdown-engine"
 const réglages = {
   fishSortie: 0.80,
   fishEntrée: 0.70,
@@ -27,11 +13,6 @@ const débutCoulissement = 1750
 const finCoulissement = 3900
 const débutPose = 4020
 const finZoom = 5550
-
-export function numéroCircuit(sequence: Sequence | undefined) {
-  const correspondance = sequence?.url.match(/^sketches\/sample-sequence-([0-3])\/$/)
-  return correspondance ? Number(correspondance[1]) : undefined
-}
 
 const imagesChargées = new Map<string, Promise<HTMLImageElement>>()
 
@@ -47,9 +28,8 @@ function chargerImage(src: string) {
   return charge
 }
 
-export function préchargerCircuit(numéro: number | undefined) {
-  if (numéro === undefined) return
-  for (const src of assets[numéro] ?? []) void chargerImage(src).catch(() => {})
+function préchargerCircuit(sources: string[]) {
+  for (const src of sources) void chargerImage(src).catch(() => {})
 }
 
 interface ScèneCircuit {
@@ -59,7 +39,7 @@ interface ScèneCircuit {
   dessiner?: (tailleCss: number) => void
 }
 
-async function créerScène(numéro: number, entrée: boolean): Promise<ScèneCircuit> {
+async function créerScène(numéro: number, entrée: boolean, sources: string[]): Promise<ScèneCircuit> {
   const scène = document.createElement("div")
   scène.className = "circuit-transition-scene"
   if (numéro === 3) {
@@ -86,7 +66,7 @@ async function créerScène(numéro: number, entrée: boolean): Promise<ScèneCi
     return { numéro, élément: scène, limites, dessiner }
   } else {
     if (numéro === 0) scène.classList.add("circuit-transition-zero")
-    const images = await Promise.all(assets[numéro].map(chargerImage))
+    const images = await Promise.all(sources.map(chargerImage))
     images.forEach((image, index) => {
       const copie = image.cloneNode() as HTMLImageElement
       copie.alt = ""
@@ -158,75 +138,54 @@ function doux(t: number) {
   return t * t * t * (t * (6 * t - 15) + 10)
 }
 
-export async function jouerTransitionCircuit(
-  main: HTMLElement,
-  départ: number,
-  arrivée: number | undefined,
+async function jouerTransitionCircuit(
+  numéro: number,
+  entrée: boolean,
   signal: AbortSignal,
+  sources: string[],
 ) {
-  const [ancien, suivant] = await Promise.all([
-    créerScène(départ, false),
-    arrivée === undefined ? undefined : créerScène(arrivée, true),
-  ])
+  const scène = await créerScène(numéro, entrée, sources)
   if (signal.aborted) return undefined
-
   const calque = document.createElement("div")
   calque.className = "circuit-transition"
   calque.setAttribute("aria-hidden", "true")
   const filtres = créerFiltres(calque)
-  calque.append(ancien.élément)
-  if (suivant) calque.append(suivant.élément)
-  main.append(calque)
-
+  calque.append(scène.élément)
+  document.body.append(calque)
   signal.addEventListener("abort", () => calque.remove(), { once: true })
 
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    ancien.élément.hidden = true
-    if (suivant) cadrerScène(suivant)
-    return calque
-  }
-
-  function cadrerScène(scène: ScèneCircuit) {
-    const cadrage = cadrerPiste(calque.clientWidth, calque.clientHeight, scène.numéro, scène.limites)
+  function dessiner(total: number) {
+    const cadrage = cadrerPiste(calque.clientWidth, calque.clientHeight, numéro, scène.limites)
     const style = scène.élément.style
     style.width = `${cadrage.taille}px`
     scène.dessiner?.(cadrage.taille)
     style.left = `${cadrage.gauche}px`
     style.top = `${cadrage.haut}px`
     style.transformOrigin = `${cadrage.origineX / taillePiste * 100}% ${cadrage.origineY / taillePiste * 100}%`
-  }
 
-  function placer(
-    scène: ScèneCircuit, déplacement: number, recul: number, visible: boolean,
-    phase: "sortie" | "entree", fish: number, flou: number,
-  ) {
-    cadrerScène(scène)
-    scène.élément.style.transform = `translate(${déplacement}px, ${-6 * recul}%)
-      rotateX(${13 * recul}deg) scale(${1 - 0.52 * recul})`
-    scène.élément.style.visibility = visible ? "visible" : "hidden"
-    scène.élément.style.filter = fish > 0.001 ? `url("#circuit-fish-${phase}")`
-      : flou > 0.05 ? 'url("#circuit-flou")' : ""
-    if (fish > 0.001) filtres[phase].setAttribute("scale", String(fish * 1.3))
-  }
-
-  function dessiner(total: number) {
-    const t = Math.max(0, total - duréeArrivée)
-    const recul = progression(0, finRecul, t)
-    const pose = progression(débutPose, finZoom, t)
-    const glissement = progression(débutCoulissement, finCoulissement, t)
-    const position = doux(glissement)
-    const largeur = calque.clientWidth
+    const t = entrée ? total : Math.max(0, total - duréeArrivée)
+    const glissement = progression(entrée ? 0 : débutCoulissement,
+      entrée ? finCoulissement - débutCoulissement : finCoulissement, t)
+    const pose = progression(débutPose - débutCoulissement, finZoom - débutCoulissement, t)
+    const recul = entrée ? 1 - doux(pose) : doux(progression(0, finRecul, t))
+    const déplacement = calque.clientWidth * (entrée ? 1 - doux(glissement) : -doux(glissement))
+    const phase = entrée ? "entree" : "sortie"
+    const fish = entrée ? réglages.fishEntrée * Math.sin(Math.PI * pose) ** 2
+      : réglages.fishSortie * Math.sin(Math.PI * progression(0, finRecul, t)) ** 2
     const flou = 16 * glissement ** 2 * (1 - glissement) ** 2 * réglages.flou * 12
+    style.transform = `translate(${déplacement}px, ${-6 * recul}%) rotateX(${13 * recul}deg) scale(${1 - 0.52 * recul})`
+    style.filter = fish > 0.001 ? `url("#circuit-fish-${phase}")`
+      : flou > 0.05 ? 'url("#circuit-flou")' : ""
+    filtres[phase].setAttribute("scale", String(fish * 1.3))
     filtres.flou.setAttribute("stdDeviation", `${flou} 0`)
-    placer(ancien, -largeur * position, doux(recul), t < finCoulissement, "sortie",
-      réglages.fishSortie * Math.sin(Math.PI * recul) ** 2, flou)
-    if (suivant) {
-      placer(suivant, largeur * (1 - position), 1 - doux(pose), t >= débutCoulissement,
-        "entree", réglages.fishEntrée * Math.sin(Math.PI * pose) ** 2, flou)
-    }
+    scène.élément.hidden = !entrée && glissement === 1
   }
 
-  const durée = duréeArrivée + (suivant ? finZoom : finCoulissement)
+  const durée = entrée ? finZoom - débutCoulissement : duréeArrivée + finCoulissement
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    dessiner(durée)
+    return calque
+  }
   const départHorloge = performance.now()
   dessiner(0)
   await new Promise<void>(resolve => {
@@ -246,4 +205,59 @@ export async function jouerTransitionCircuit(
     id = requestAnimationFrame(image)
   })
   return signal.aborted ? undefined : calque
+}
+
+// Every instance lives inside its sketch iframe. Only the normal engine finish
+// signal crosses the boundary; no parent DOM or neighbouring sketch is needed.
+export function creerMoteurCircuit(createEngine: () => Engine, numéro: number, sources: string[] = []) {
+  let état: "attente" | "entrée" | "jeu" | "sortie" | "fini" = "attente"
+  const contrôleur = new AbortController()
+  // Register before createEngine's capture listener so N cannot skip the exit.
+  window.addEventListener("keydown", event => {
+    if (event.key.toLowerCase() !== "n") return
+    event.stopImmediatePropagation()
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+    event.preventDefault()
+    if (état === "jeu") void finish()
+  }, { capture: true, signal: contrôleur.signal })
+  window.addEventListener("pagehide", () => contrôleur.abort(), { once: true })
+  const moteur = createEngine()
+  préchargerCircuit(sources)
+
+  async function entrer() {
+    try {
+      const calque = await jouerTransitionCircuit(numéro, true, contrôleur.signal, sources)
+      calque?.remove()
+    } catch (erreur) {
+      console.warn("Impossible d’afficher l’entrée du circuit", erreur)
+    }
+    if (!contrôleur.signal.aborted) état = "jeu"
+  }
+
+  async function finish() {
+    if (état !== "jeu") return
+    état = "sortie"
+    try {
+      await jouerTransitionCircuit(numéro, false, contrôleur.signal, sources)
+    } catch (erreur) {
+      console.warn("Impossible d’afficher la sortie du circuit", erreur)
+    }
+    état = "fini"
+    // Keep the final white screen in the zero sketch, as before.
+    if (!contrôleur.signal.aborted && numéro !== 0) moteur.finish()
+  }
+
+  function run(update: UpdateFunction) {
+    moteur.run(dt => {
+      if (état === "attente") {
+        état = "entrée"
+        void entrer()
+      }
+      // Draw while entering so asynchronously loaded images appear, but don't
+      // advance physics until the sketch's own entrance has completed.
+      if (état === "entrée") update(0)
+      else if (état === "jeu") update(dt)
+    })
+  }
+  return { ...moteur, run, finish }
 }

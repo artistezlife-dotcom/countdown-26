@@ -1,6 +1,6 @@
 import "./commandes.css"
 
-const images = import.meta.glob("./sample-sequence-2/touches/*.png", {
+const images = import.meta.glob("../Gabriel-2/touches/*.png", {
   eager: true,
   query: "?url",
   import: "default"
@@ -13,7 +13,7 @@ function creerBouton(nom, libelle) {
 
   for (const etat of ["Repos", "Enfoncee"]) {
     const image = document.createElement("img")
-    image.src = images[`./sample-sequence-2/touches/Touche_${nom}_${etat}.png`]
+    image.src = images[`../Gabriel-2/touches/Touche_${nom}_${etat}.png`]
     image.alt = ""
     if (etat === "Enfoncee") image.className = "enfoncee"
     bouton.append(image)

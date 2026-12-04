@@ -1,10 +1,11 @@
 import { createEngine } from "countdown-engine"
-import { createCar, stepCar, stepTime } from "../driving.mjs"
-import { installerCommandes } from "../commandes.js"
-import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste as tailleRoute } from "../cadrage-piste.js"
-import { creerRespawn } from "../respawn.js"
+import { creerMoteurCircuit } from "../Gabriel-0/circuitTransitions.ts"
+import { createCar, stepCar, stepTime } from "../Gabriel-0/driving.mjs"
+import { installerCommandes } from "../Gabriel-0/commandes.js"
+import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste as tailleRoute } from "../Gabriel-0/cadrage-piste.js"
+import { creerRespawn } from "../Gabriel-0/respawn.js"
 
-const { renderer, run, finish } = createEngine()
+const { renderer, run, finish } = creerMoteurCircuit(createEngine, 3)
 const { ctx, canvas } = renderer
 
 function dessinerChiffre(ctx, canvas, chiffre, pourCollisions = false) {
@@ -59,7 +60,7 @@ function surLaPiste(point) {
 }
 
 const voiture = new Image()
-voiture.src = new URL("../sample-sequence-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
+voiture.src = new URL("../Gabriel-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
 
 const touches = installerCommandes(false)
 const respawn = creerRespawn(recommencer)
@@ -154,7 +155,7 @@ function update(dt) {
   ctx.drawImage(voiture, -largeur / 2, -hauteur / 2, largeur, hauteur)
   ctx.restore()
 
-  if (estArrivee && window.parent !== window) finish()
+  if (estArrivee) finish()
 
   if (aPerduLeControle && !estArrivee) {
     const avance = vitesse * dt

@@ -1,10 +1,11 @@
 import { createEngine } from "countdown-engine"
-import { createCar, stepCar, stepTime } from "../driving.mjs"
-import { installerCommandes } from "../commandes.js"
-import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste as tailleRoute } from "../cadrage-piste.js"
-import { creerRespawn } from "../respawn.js"
+import { creerMoteurCircuit } from "./circuitTransitions.ts"
+import { createCar, stepCar, stepTime } from "./driving.mjs"
+import { installerCommandes } from "./commandes.js"
+import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste as tailleRoute } from "./cadrage-piste.js"
+import { creerRespawn } from "./respawn.js"
 
-const { renderer, run, finish } = createEngine()
+const { renderer, run, finish } = creerMoteurCircuit(createEngine, 0, [new URL("./Piste_0.png", import.meta.url).href, new URL("./Porte_0.png", import.meta.url).href])
 const { ctx, canvas } = renderer
 
 function dessinerChiffre(ctx, canvas, pourCollisions = false) {
@@ -52,7 +53,7 @@ const porte = new Image()
 porte.src = new URL("./Porte_0.png", import.meta.url)
 
 const voiture = new Image()
-voiture.src = new URL("../sample-sequence-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
+voiture.src = new URL("../Gabriel-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
 
 const touches = installerCommandes()
 const respawn = creerRespawn(recommencer)
@@ -158,7 +159,7 @@ function update(dt) {
 
   if (decorCharge) ctx.drawImage(porte, 0, 0, tailleRoute, tailleRoute)
 
-  if (estArrivee && window.parent !== window) finish()
+  if (estArrivee) finish()
 
   if (aPerduLeControle && !estArrivee) {
     const avance = vitesse * dt

@@ -1,9 +1,10 @@
 import { createEngine } from "countdown-engine"
-import { createCar, stepCar, stepTime } from "../driving.mjs"
-import { installerCommandes } from "../commandes.js"
-import { cadrerPiste } from "../cadrage-piste.js"
+import { creerMoteurCircuit } from "../Gabriel-0/circuitTransitions.ts"
+import { createCar, stepCar, stepTime } from "../Gabriel-0/driving.mjs"
+import { installerCommandes } from "../Gabriel-0/commandes.js"
+import { cadrerPiste } from "../Gabriel-0/cadrage-piste.js"
 
-const { renderer, run, finish } = createEngine()
+const { renderer, run, finish } = creerMoteurCircuit(createEngine, 1, [new URL("./Piste_1.png", import.meta.url).href, new URL("./Porte_1.png", import.meta.url).href])
 const { ctx, canvas } = renderer
 
 const decor = new Image()
@@ -14,7 +15,7 @@ porte.src = new URL("./Porte_1.png", import.meta.url)
 
 //image Voiture !!
 const voiture = new Image()
-voiture.src = new URL("../sample-sequence-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
+voiture.src = new URL("../Gabriel-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
 
 let positionVoiture = null
 const arrivee = { x: 100, y: 100 }
@@ -167,7 +168,7 @@ if (ancienneVoiture) {
 	if (decorCharge) ctx.drawImage(porte, 0, 0, 400, 400)
 
 	if (estArrivee) {
-		if (window.parent !== window) finish()
+		finish()
 		return
 	}
 

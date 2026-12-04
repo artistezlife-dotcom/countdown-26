@@ -1,5 +1,3 @@
-import { jouerTransitionCircuit, numéroCircuit, préchargerCircuit } from "./circuitTransitions.ts"
-
 /** The "sequence" block in a sketch's package.json */
 export interface SketchInfo {
   content: string | number
@@ -25,7 +23,6 @@ function loadIframe(url: string, target: HTMLElement): Promise<HTMLIFrameElement
   return new Promise((resolve) => {
     const iframe = document.createElement("iframe")
     iframe.src = url
-    iframe.style.zIndex = "-99"
     iframe.addEventListener("load", () => resolve(iframe))
     target.appendChild(iframe)
   })
@@ -55,10 +52,6 @@ export class SequenceRunner extends EventTarget {
   preloadedSequence: LoadedSequence | undefined
   main: HTMLElement
   startContent: string
-  private transition: AbortController | undefined
-  private écranFinal: HTMLElement | undefined
-  private chargement: Promise<void> | undefined
-  private génération = 0
 
   constructor(sequences: Sequence[], startContent: string) {
 
@@ -75,17 +68,9 @@ export class SequenceRunner extends EventTarget {
 
     this.setFilter(getFilterFromUrl())
 
-    window.addEventListener("keydown", (event) => {
-      if (event.key.toLowerCase() === "n" && !event.repeat &&
-          !event.ctrlKey && !event.metaKey && !event.altKey) {
-        event.preventDefault()
-        void this.avancer()
-      }
-    })
-
     window.addEventListener("message", (event) => {
-      if (event.data === "finished" && event.source === this.currentSequence?.iframe.contentWindow) {
-        void this.avancer()
+      if (event.data === "finished") {
+        this.activatePreloaded()
       }
     }, false)
   }
@@ -94,57 +79,7 @@ export class SequenceRunner extends EventTarget {
     this.main.style.visibility = isVisible ? "visible" : "hidden"
   }
 
-  private async avancer() {
-    if (this.transition || this.écranFinal || !this.currentSequence) return
-
-    const contrôleur = new AbortController()
-    const { signal } = contrôleur
-    this.transition = contrôleur
-    const départ = numéroCircuit(this.sequencesFiltered[this.currentSequence.sequenceId])
-    let calque: HTMLElement | undefined
-    try {
-      if (départ !== 0) await this.chargement
-      if (signal.aborted) return
-
-      const destination = this.preloadedSequence
-      const arrivée = destination
-        ? numéroCircuit(this.sequencesFiltered[destination.sequenceId])
-        : undefined
-
-      if (départ === 0 || (départ !== undefined && arrivée === départ - 1)) {
-        try {
-          calque = await jouerTransitionCircuit(this.main, départ, arrivée, signal)
-        } catch (erreur) {
-          console.warn("Impossible d’afficher la transition du circuit", erreur)
-        }
-      }
-      if (signal.aborted) return
-
-      if (départ === 0) {
-        if (!calque) {
-          calque = document.createElement("div")
-          calque.className = "circuit-transition"
-          this.main.append(calque)
-        }
-        this.écranFinal = calque
-        this.currentSequence?.iframe.remove()
-        this.currentSequence = undefined
-        return
-      }
-
-      this.activatePreloaded()
-      if (calque && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const fondu = calque.animate({ opacity: [1, 1, 0] }, { duration: 220 })
-        signal.addEventListener("abort", () => fondu.cancel(), { once: true })
-        await fondu.finished.catch(() => {})
-      }
-    } finally {
-      if (calque !== this.écranFinal) calque?.remove()
-      if (this.transition === contrôleur) this.transition = undefined
-    }
-  }
-
-  activatePreloaded() {
+  async activatePreloaded() {
 
     if (!this.preloadedSequence) {
       console.warn("no preloaded sequence to activate")
@@ -169,15 +104,9 @@ export class SequenceRunner extends EventTarget {
     current.iframe.contentWindow?.postMessage("started", "*")
     sequence.count++
 
-    const numéro = numéroCircuit(sequence)
-    préchargerCircuit(numéro)
-    if (numéro !== 0) {
-      const nextSequenceId = selectNextSequenceId(sequence.nextContent, this.sequencesFiltered)
-      préchargerCircuit(numéroCircuit(this.sequencesFiltered[nextSequenceId]))
-      this.chargement = this.preload(nextSequenceId)
-    } else {
-      this.chargement = undefined
-    }
+    const nextSequenceId = selectNextSequenceId(sequence.nextContent, this.sequencesFiltered)
+
+    this.preload(nextSequenceId)
   }
 
   async preload(sequenceIdToLoad: number) {
@@ -187,12 +116,8 @@ export class SequenceRunner extends EventTarget {
     }
 
     console.log("preloading", this.sequencesFiltered[sequenceIdToLoad])
-    const génération = this.génération
     const iframe = await loadIframe(this.sequencesFiltered[sequenceIdToLoad].url, this.main)
-    if (génération !== this.génération) {
-      iframe.remove()
-      return
-    }
+    iframe.style.zIndex = "-99"
 
     this.preloadedSequence = {
       sequenceId: sequenceIdToLoad,
@@ -216,12 +141,6 @@ export class SequenceRunner extends EventTarget {
   }
 
   clear() {
-    this.génération++
-    this.transition?.abort()
-    this.transition = undefined
-    this.chargement = undefined
-    this.écranFinal?.remove()
-    this.écranFinal = undefined
 
     if (this.currentSequence) {
       this.main.removeChild(this.currentSequence.iframe)
@@ -242,9 +161,7 @@ export class SequenceRunner extends EventTarget {
     }
     const sequence = startContentSequences[Math.floor(Math.random() * startContentSequences.length)]
     const globalSequenceId = this.sequencesFiltered.indexOf(sequence)
-    const génération = this.génération
     await this.preload(globalSequenceId)
-    if (génération !== this.génération) return
 
     this.activatePreloaded()
 
