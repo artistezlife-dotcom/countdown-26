@@ -91,6 +91,8 @@ function dessinerRoute() {
   ctx.drawImage(piste, gauche, haut, tailleAffichee, tailleAffichee)
   ctx.drawImage(panneauxHaut, gauche, haut, tailleAffichee, tailleAffichee)
   ctx.drawImage(panneauxBas, gauche, haut, tailleAffichee, tailleAffichee)
+  ctx.drawImage(panneauxHaut, gauche, haut, tailleAffichee, tailleAffichee)
+  ctx.drawImage(panneauxBas, gauche, haut, tailleAffichee, tailleAffichee)
   return { depart, arrivee, gauche, haut, echelle }
 }
 
