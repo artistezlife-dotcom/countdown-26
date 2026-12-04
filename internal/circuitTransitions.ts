@@ -173,13 +173,9 @@ export async function jouerTransitionCircuit(
   const calque = document.createElement("div")
   calque.className = "circuit-transition"
   calque.setAttribute("aria-hidden", "true")
-  const repère = document.createElement("span")
-  repère.className = "circuit-transition-arrivee"
-  repère.textContent = "Arrivée"
   const filtres = créerFiltres(calque)
   calque.append(ancien.élément)
   if (suivant) calque.append(suivant.élément)
-  calque.append(repère)
   main.append(calque)
 
   signal.addEventListener("abort", () => calque.remove(), { once: true })
@@ -187,7 +183,6 @@ export async function jouerTransitionCircuit(
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     ancien.élément.hidden = true
     if (suivant) cadrerScène(suivant)
-    repère.hidden = true
     return calque
   }
 
@@ -223,7 +218,6 @@ export async function jouerTransitionCircuit(
     const largeur = calque.clientWidth
     const flou = 16 * glissement ** 2 * (1 - glissement) ** 2 * réglages.flou * 12
     filtres.flou.setAttribute("stdDeviation", `${flou} 0`)
-    repère.hidden = total >= duréeArrivée
     placer(ancien, -largeur * position, doux(recul), t < finCoulissement, "sortie",
       réglages.fishSortie * Math.sin(Math.PI * recul) ** 2, flou)
     if (suivant) {

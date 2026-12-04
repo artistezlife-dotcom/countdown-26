@@ -1,4 +1,5 @@
 import { createEngine } from "countdown-engine"
+import { createCar, stepCar, stepTime } from "../driving.mjs"
 import { installerCommandes } from "../commandes.js"
 import { cadrerPiste, configurerTextePiste, limiterChiffre, taillePiste as tailleRoute } from "../cadrage-piste.js"
 import { creerRespawn } from "../respawn.js"
@@ -51,12 +52,25 @@ const porte = new Image()
 porte.src = new URL("./Porte_0.png", import.meta.url)
 
 const voiture = new Image()
-voiture.src = new URL("./Jeep_noire.png", import.meta.url)
+voiture.src = new URL("../sample-sequence-1/asset/Voiture_vue_dessus_transparente.png", import.meta.url)
 
-const touches = installerCommandes(recommencer)
+const touches = installerCommandes()
 const respawn = creerRespawn(recommencer)
 const commandes = ["ArrowLeft", "ArrowRight", "ArrowDown"]
-const vitesseNormale = 120
+const reglages = {
+  speed: 6,
+  brakeSpeed: 5,
+  steering: 38,
+  frontGrip: 4.8,
+  rearGrip: 5.2,
+  handbrakeGrip: 27,
+  releaseTime: 0.1,
+  yawDamping: 1.4,
+  gravity: 16
+}
+const pixelsParMetre = 20
+let physique
+let tempsAccumule = 0
 let position
 let direction
 let vitesse
@@ -71,7 +85,9 @@ function recommencer() {
   respawn.effacer()
   position = { x: depart.x, y: depart.y }
   direction = Math.PI / 2
-  vitesse = vitesseNormale
+  physique = createCar(reglages.speed, 0, 0, direction)
+  tempsAccumule = 0
+  vitesse = reglages.speed * pixelsParMetre
   rotationSortie = 0
   aPerduLeControle = false
   estArrivee = false
@@ -80,6 +96,7 @@ function recommencer() {
 }
 
 function update(dt) {
+  dt = Math.min(dt, 0.1)
   const decorCharge = decor.naturalWidth > 0 && porte.naturalWidth > 0
   ctx.fillStyle = "white"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -114,13 +131,21 @@ function update(dt) {
     vitesse = Math.min(200, vitesse + 500 * dt)
     rotationSortie += 15 * dt
   } else if (!estArrivee) {
-    if (touches.has("ArrowLeft")) direction -= 2 * dt
-    if (touches.has("ArrowRight")) direction += 2 * dt
-    vitesse = freine ? 100 : vitesseNormale
+    const braquage = Number(touches.has("ArrowRight")) - Number(touches.has("ArrowLeft"))
+    const xAvant = physique.x
+    const yAvant = physique.y
+    tempsAccumule += dt
+    while (tempsAccumule >= stepTime) {
+      stepCar(physique, braquage, freine, reglages)
+      tempsAccumule -= stepTime
+    }
+    position.x += (physique.x - xAvant) * pixelsParMetre
+    position.y += (physique.y - yAvant) * pixelsParMetre
+    direction = physique.heading
+    vitesse = Math.hypot(physique.vx, physique.vy) * pixelsParMetre
   }
 
   let angleImage = direction + rotationSortie
-  if (freine && !aPerduLeControle && !estArrivee) angleImage += touches.angleDrift
 
   const largeur = 40
   const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth
@@ -135,7 +160,7 @@ function update(dt) {
 
   if (estArrivee && window.parent !== window) finish()
 
-  if (!estArrivee) {
+  if (aPerduLeControle && !estArrivee) {
     const avance = vitesse * dt
     position.x += Math.sin(direction) * avance
     position.y -= Math.cos(direction) * avance

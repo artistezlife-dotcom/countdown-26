@@ -1,4 +1,5 @@
 import { createEngine } from "countdown-engine"
+import { createCar, stepCar, stepTime } from "../driving.mjs"
 import { installerCommandes } from "../commandes.js"
 import { cadrerPiste } from "../cadrage-piste.js"
 import { creerRespawn } from "../respawn.js"
@@ -21,7 +22,20 @@ panneauxBas.src = new URL("./Panneaux_Bas_Gauche.png", import.meta.url)
 
 const taillePiste = 400
 const rayonCollisionVoiture = 14
-const vitesseNormale = 120
+const reglages = {
+  speed: 6,
+  brakeSpeed: 5,
+  steering: 38,
+  frontGrip: 4.8,
+  rearGrip: 5.2,
+  handbrakeGrip: 27,
+  releaseTime: 0.1,
+  yawDamping: 1.4,
+  gravity: 16
+}
+const pixelsParMetre = 20
+let physique
+let tempsAccumule = 0
 const obstacles = collisions.objets.map(function ({ polygone }) {
   const zone = new Path2D()
   const [premierPoint, ...autresPoints] = polygone
@@ -32,7 +46,7 @@ const obstacles = collisions.objets.map(function ({ polygone }) {
 })
 
 let masquePiste
-const touches = installerCommandes(recommencer)
+const touches = installerCommandes(false)
 const respawn = creerRespawn(recommencer)
 let positionVoiture
 let directionVoiture
@@ -46,7 +60,9 @@ function recommencer() {
   respawn.effacer()
   positionVoiture = { x: 0, y: 0 }
   directionVoiture = -Math.PI / 2
-  vitesse = vitesseNormale
+  physique = createCar(reglages.speed, 0, 0, directionVoiture)
+  tempsAccumule = 0
+  vitesse = reglages.speed * pixelsParMetre
   rotationSortie = 0
   aPerduLeControle = false
   estArrivee = false
@@ -78,6 +94,7 @@ function dessinerRoute() {
 }
 
 function update(dt) {
+  dt = Math.min(dt, 0.1)
   ctx.fillStyle = "white"
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   if (!canvas.width || !canvas.height || !piste.naturalWidth || !voiture.naturalWidth ||
@@ -89,14 +106,20 @@ function update(dt) {
     if (aPerduLeControle) {
       vitesse = Math.min(200, vitesse + 500 * dt)
       rotationSortie += 15 * dt
+      positionVoiture.x += Math.sin(directionVoiture) * vitesse * dt
+      positionVoiture.y -= Math.cos(directionVoiture) * vitesse * dt
     } else {
-      if (touches.has("ArrowLeft")) directionVoiture -= 2 * dt
-      if (touches.has("ArrowRight")) directionVoiture += 2 * dt
-      vitesse = freine ? 100 : vitesseNormale
+      const braquage = Number(touches.has("ArrowRight")) - Number(touches.has("ArrowLeft"))
+      tempsAccumule += dt
+      while (tempsAccumule >= stepTime) {
+        stepCar(physique, braquage, freine, reglages)
+        tempsAccumule -= stepTime
+      }
+      positionVoiture.x = physique.x * pixelsParMetre
+      positionVoiture.y = physique.y * pixelsParMetre
+      directionVoiture = physique.heading
+      vitesse = Math.hypot(physique.vx, physique.vy) * pixelsParMetre
     }
-
-    positionVoiture.x += Math.sin(directionVoiture) * vitesse * dt
-    positionVoiture.y -= Math.cos(directionVoiture) * vitesse * dt
   }
 
   let x = depart.x + positionVoiture.x * echelle
@@ -126,9 +149,8 @@ function update(dt) {
 
   let angleImage = directionVoiture
   if (aPerduLeControle) angleImage += rotationSortie
-  else if (freine && !estArrivee) angleImage += touches.angleDrift
 
-  const largeur = 40 * echelle
+  const largeur = 40 * 268 / 309 * echelle
   const hauteur = largeur * voiture.naturalHeight / voiture.naturalWidth
   respawn.dessiner(dt, ctx, voiture, largeur, hauteur, depart.x, depart.y, echelle)
   ctx.save()

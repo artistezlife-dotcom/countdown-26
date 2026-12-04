@@ -27,27 +27,6 @@
   filter: url("#circuit-alpha");
 }
 
-.circuit-transition-arrivee {
-  position: absolute;
-  top: max(16px, env(safe-area-inset-top));
-  padding: 8px 12px;
-  border: 1px solid #e6dfd9;
-  border-radius: 8px;
-  background: white;
-  color: #242120;
-  font: 600 14px system-ui, sans-serif;
-}
-
-.circuit-transition-arrivee::before {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-right: 6px;
-  vertical-align: text-bottom;
-  background: conic-gradient(#242120 25%, #fff 0 50%, #242120 0 75%, #fff 0) 0 / 8px 8px;
-  content: "";
-}
-
 .circuit-transition-filtres {
   position: absolute;
 }

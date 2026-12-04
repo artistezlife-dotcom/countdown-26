@@ -22,7 +22,7 @@ function creerBouton(nom, libelle) {
   return bouton
 }
 
-export function installerCommandes(recommencer) {
+export function installerCommandes(ancienDrift = true) {
   const commandes = document.createElement("div")
   commandes.id = "commandes"
 
@@ -40,7 +40,7 @@ export function installerCommandes(recommencer) {
     const appuye = has(touche)
     boutons.get(touche).classList.toggle("appuye", appuye)
 
-    if (touche === "ArrowDown") {
+    if (ancienDrift && touche === "ArrowDown") {
       if (appuye && !freinAppuye) angleDrift = -angleDrift
       freinAppuye = appuye
     }
@@ -81,21 +81,9 @@ export function installerCommandes(recommencer) {
     })
   }
 
-  const replay = creerBouton("Restart", "Recommencer")
-  replay.id = "recommencer"
-  replay.addEventListener("click", recommencer)
-  commandes.append(replay)
   document.body.append(commandes)
 
   window.addEventListener("keydown", function (event) {
-    if (event.key === "ArrowUp") {
-      event.preventDefault()
-      if (!event.repeat) {
-        recommencer()
-        replay.classList.add("appuye")
-      }
-      return
-    }
     if (!boutons.has(event.key)) return
     event.preventDefault()
     touchesClavier.add(event.key)
@@ -103,13 +91,11 @@ export function installerCommandes(recommencer) {
   })
 
   window.addEventListener("keyup", function (event) {
-    if (event.key === "ArrowUp") replay.classList.remove("appuye")
     if (touchesClavier.delete(event.key)) actualiser(event.key)
   })
 
   window.addEventListener("blur", function () {
     clear()
-    replay.classList.remove("appuye")
   })
 
   return {

@@ -27,10 +27,6 @@
   grid-row: 2;
 }
 
-#commandes #recommencer {
-  grid-area: 1 / 2;
-}
-
 #commandes img {
   display: block;
   width: 100%;
